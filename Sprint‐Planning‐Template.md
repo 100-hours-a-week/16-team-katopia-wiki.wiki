@@ -61,3 +61,50 @@
 3 | 7 | 전체 UX 폴리싱 및 리팩토링 | 1 | 주다영 | 완성도 확보
 
 **플래닝 포인트: 35**
+
+
+
+<table>
+  <colgroup>
+    <col style="width: 70px;">
+    <col style="width: 80px;">
+    <col style="width: 320px;">
+    <col style="width: 140px;">
+    <col style="width: 120px;">
+    <col style="width: 520px;">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>스프린트</th>
+      <th>우선순위</th>
+      <th>업무명</th>
+      <th>플래닝 포인트</th>
+      <th>담당자</th>
+      <th>이유</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>1</td><td>인증/ 로그인 플로우 구현</td><td>2</td><td>주다영</td><td>서비스 진입을 위한 필수 기능으로 OAuth, 회원가입, 로그인 상태 관리 포함</td></tr>
+    <tr><td>1</td><td>2</td><td>신체 정보 입력 및 체형 인식 UI</td><td>2</td><td>주다영</td><td>사용자 체형 파악을 위한 최소 입력과 즉각적인 피드백 제공</td></tr>
+    <tr><td>1</td><td>3</td><td>상품 링크 입력 및 실측 추출 UI</td><td>2</td><td>주다영</td><td>링크 기반 분석이라는 서비스 핵심 기능 구현</td></tr>
+    <tr><td>1</td><td>4</td><td>실측 실패 대응 및 수동 입력 UI</td><td>1</td><td>주다영</td><td>스크래핑 실패 시에도 분석 흐름을 유지하기 위함</td></tr>
+    <tr><td>1</td><td>5</td><td>핏 분석 결과 텍스트 UI</td><td>1.5</td><td>주다영</td><td>사용자가 옷이 맞는지 바로 이해할 수 있는 핵심 결과 제공</td></tr>
+    <tr><td>1</td><td>6</td><td>구매 이동 CTA 및 UX 마무리</td><td>0.5</td><td>주다영</td><td>분석 결과 이후 실제 행동(구매)로 자연스럽게 연결</td></tr>
+    <tr><td>1</td><td>7</td><td>전체 플로우 테스트 및 버그 수정</td><td>1</td><td>주다영</td><td>로그인부터 결과까지 End-to-End 완성도 확보</td></tr>
+
+    <tr><td>2</td><td>1</td><td>선호 핏 선택 및 기본값 관리 UI</td><td>3</td><td>주다영</td><td>사용자 주관적 기준(오버/정핏/슬림)을 입력·저장·재사용하기 위한 핵심 기능</td></tr>
+    <tr><td>2</td><td>2</td><td>선호 핏 반영 분석 결과 UI</td><td>3</td><td>주다영</td><td>같은 상품이라도 사용자별로 다른 결과를 보여주기 위함</td></tr>
+    <tr><td>2</td><td>3</td><td>추천 사이즈 및 대안 제안 UI</td><td>3</td><td>주다영</td><td>구매 결정에 직접적으로 영향을 주는 핵심 결과 영역</td></tr>
+    <tr><td>2</td><td>4</td><td>결과 설명 영역 강화</td><td>3</td><td>주다영</td><td>“왜 이 결과가 나왔는지”를 이해시켜 신뢰도 확보</td></tr>
+    <tr><td>2</td><td>5</td><td>입력 수정 및 이전 단계 UX 개선</td><td>2</td><td>주다영</td><td>사용자가 여러 조건을 바꿔보며 비교할 수 있도록 흐름 개선</td></tr>
+    <tr><td>2</td><td>6</td><td>결과 화면 UX 정리 및 버그 수정</td><td>1</td><td>주다영</td><td>스프린트 1 결과와 결합된 전체 UX 완성도 확보</td></tr>
+
+    <tr><td>3</td><td>1</td><td>신체 프로필 저장 및 수정 UI</td><td>2</td><td>주다영</td><td>재방문 사용자가 반복 입력 없이 서비스를 사용할 수 있도록 하기 위함</td></tr>
+    <tr><td>3</td><td>2</td><td>추가 신체 정보 입력 UI</td><td>2</td><td>주다영</td><td>어깨/가슴/허리 등 상세 정보로 분석 정확도 향상</td></tr>
+    <tr><td>3</td><td>3</td><td>선호 스타일(핏) 고급 옵션</td><td>1.5</td><td>주다영</td><td>소매 길이, 총장 등 세부 취향 반영을 위한 확장</td></tr>
+    <tr><td>3</td><td>4</td><td>추천 결과 근거 시각화 UI</td><td>2</td><td>주다영</td><td>결과에 대한 신뢰도를 높이기 위해 비교 근거 제공</td></tr>
+    <tr><td>3</td><td>5</td><td>구매 사이트 이동 UX 개선</td><td>0.5</td><td>주다영</td><td>분석 → 구매 행동 전환을 자연스럽게 연결</td></tr>
+    <tr><td>3</td><td>6</td><td>솔루션 요약 카드 및 메시지 정리</td><td>1</td><td>주다영</td><td>결과를 한눈에 이해할 수 있도록 요약 제공</td></tr>
+    <tr><td>3</td><td>7</td><td>전체 UX 폴리싱 및 리팩토링</td><td>1</td><td>주다영</td><td>완성도 확보</td></tr>
+  </tbody>
+</table>
