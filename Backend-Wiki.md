@@ -31,12 +31,13 @@ a
 
 설정 항목 | 값 | 설명
 -- | -- | --
-charset | utf-8 | 
-end_of_line | lf | 
-indent_style | space | 
-insert_final_newline | true | 
-trim_trailing_whitespace | true | 
-max_line_length | 120 | 
+charset	                 | utf-8 | 인코딩 설정
+end_of_line	         | lf	 | 줄바꿈 방식 (Windows/Mac 공통화)
+indent_style	         | space | 탭 대신 공백 사용
+indent_size	         | 4     | 들여쓰기 깊이 (언어에 따라 2 또는 4)
+insert_final_newline	 | true	 | 파일 끝에 빈 줄 추가
+trim_trailing_whitespace | true	 | 행 끝의 불필요한 공백 제거
+max_line_length	         | 120	 | 한 줄 최대 길이
 
 ### 2. CheckStyle 설정
 > 예시 <br>
