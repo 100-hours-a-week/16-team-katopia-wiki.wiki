@@ -11,7 +11,7 @@
 멘토님의 가이드에 따라 총 3단계의 체계적인 설계 과정을 거쳐 개발을 진행합니다. 각 항목을 클릭하여 상세 문서를 확인할 수 있습니다.
 
 ### 1️⃣ [Phase 1] 기술 스택 선정 및 전략 (Tech Stack)
-* **[상세 문서 바로가기](./Step-1-Tech-Stack-Selection)**
+* **[상세 문서 바로가기](https://github.com/100-hours-a-week/16-team-katopia-fe/wiki/Step-1-Tech-Stack-Selection)**
 * **핵심 내용:** 프로젝트 목적에 부합하는 프론트엔드 도구 선정 및 각 기술별 선택의 논리적 근거(Why) 정리
 
 ### 2️⃣ [Phase 2] 유저 플로우 차트 (User Flow)
