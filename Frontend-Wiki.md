@@ -1,7 +1,7 @@
 # Katopia Frontend Wiki
 
-### [서비스 바로가기] (https://github.com/100-hours-a-week/16-team-katopia-fe)
-[Frontend Repository] (https://github.com/100-hours-a-week/16-team-katopia-fe)
+### [서비스 바로가기](https://github.com/100-hours-a-week/16-team-katopia-fe)
+[Frontend Repository](https://github.com/100-hours-a-week/16-team-katopia-fe)
 
 <br />
 
