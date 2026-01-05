@@ -1,4 +1,4 @@
-# 👔 FitCheck: Front-end Engineering Docs
+# 👔 FitCheck: Front-end Architecture Docs 1
 
 > **"실제 서비스 수준의 기술적 안정성과 사용자 경험을 지향하는 패션 소셜 네트워크 서비스"**
 
