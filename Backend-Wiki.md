@@ -33,8 +33,8 @@ a
 -- | -- | --
 charset	                 | utf-8 | 인코딩 설정
 end_of_line	         | lf	 | 줄바꿈 방식 (Windows/Mac 공통화)
-indent_style	         | space | 탭 대신 공백 사용
-indent_size	         | 4     | 들여쓰기 깊이 (언어에 따라 2 또는 4)
+indent_style	         | tab   | 탭 사용
+indent_size	         | 4     | 들여쓰기 깊이
 insert_final_newline	 | true	 | 파일 끝에 빈 줄 추가
 trim_trailing_whitespace | true	 | 행 끝의 불필요한 공백 제거
 max_line_length	         | 120	 | 한 줄 최대 길이
@@ -44,17 +44,17 @@ max_line_length	         | 120	 | 한 줄 최대 길이
 
 항목 | 규칙
 -- | --
-클래스명 | 
-변수명 및 메서드명 | 
-상수명 | 
-패키지명 | 
-탭 사용 | 
-줄 바꿈 | 
-최대 라인 길이 | 
-제어문 블록 {} | 
-연산자 배치 | 
-import 순서 | 
-주석 스타일 | 
+클래스명         | UpperCamelCase
+변수명 및 메서드명 | lowerCamelCase
+상수명          |UPPER_SNAKE_CASE
+패키지명         |소문자 (가급적 단어 하나)
+탭 사용	       | true
+줄 바꿈	       | 120자 초과 시 또는 도트(.) 앞
+최대 라인 길이    | 120	
+제어문 블록 {}    | K&R 스타일 (여는 중괄호는 같은 줄)
+연산자 배치       | 줄 바꿈 시 연산자가 다음 줄의 앞에
+import 순서     | static -> 일반, 외부 -> 내부
+주석 스타일       | // (내부 로직)
 
 ### 3. 커밋 메시지 컨벤션
 > 예시 
