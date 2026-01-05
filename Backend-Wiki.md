@@ -1,7 +1,7 @@
 # 프로젝트 이름 Backend Wiki
-a
+
 ### [서비스 바로가기](여기에_서비스_URL_삽입)
-[Backend Repository](여기에_백엔드_레포_URL_삽입)
+[Backend Repository](https://github.com/100-hours-a-week/16-team-katopia-be)
 
 <br />
 
@@ -19,48 +19,57 @@ a
 ## 개발 일정
 | 기간 | 주요 작업 |
 |------|-------------|
-| MM/DD ~ | 작업 내용 작성 |
+| 01/05 ~ 01/18 | 설계 단계 (ERD, API 명세서, 기술 검토, 도메인 테크 스펙 작성) |
+| 01/19 ~ 01/30 | Sprint 1 개발 및 1차 배포 |
+| 02/09 ~ 02/27 | Sprint 2 개발 및 2차 배포 |
+| 03/09 ~ 03/20 | Sprint 3 개발 및 3차 배포 |
 
 <br />
 
 ## 컨벤션 룰
 
-### 1. 코드 스타일 가이드
-> 예시 <br>
-1. EditorConfig 설정
+### 1. 코드 스타일 가이드 (EditorConfig)
+목표: IDE/OS 차이로 생기는 포맷 충돌 최소화 + IntelliJ 기본 동작과 충돌 최소화
 
 설정 항목 | 값 | 설명
 -- | -- | --
-charset	                 | utf-8 | 인코딩 설정
-end_of_line	         | lf	 | 줄바꿈 방식 (Windows/Mac 공통화)
-indent_style	         | tab   | 탭 사용
-indent_size	         | 4     | 들여쓰기 깊이
-insert_final_newline	 | true	 | 파일 끝에 빈 줄 추가
-trim_trailing_whitespace | true	 | 행 끝의 불필요한 공백 제거
-max_line_length	         | 120	 | 한 줄 최대 길이
+charset                  | utf-8 | 소스 파일 인코딩 통일
+end_of_line              | lf    | 윈도우/맥 줄바꿈 충돌 방지
+indent_style             | space | Java는 탭보다 스페이스가 협업/리뷰에서 안정적
+indent_size              | 4     | Java 기본 들여쓰기(가독성/일반 관행)
+tab_width                | 4     | 탭이 섞여도 표시 폭 통일
+continuation_indent_size | 8     | 줄바꿈된 인자의 추가 들여쓰기(가독성↑)
+insert_final_newline     | true  | 파일 끝 개행 강제
+trim_trailing_whitespace | true  | 라인 끝 공백 제거
+max_line_length          | 120   | 리뷰/IDE 표시 균형(너무 짧으면 줄바꿈 과다)
+
+
 
 ### 2. CheckStyle 설정
-> 예시 <br>
+목표: 형식(스타일) + 기본 품질 규칙을 자동 검증
 
 항목 | 규칙
 -- | --
-클래스명         | UpperCamelCase
-변수명 및 메서드명 | lowerCamelCase
-상수명          |UPPER_SNAKE_CASE
-패키지명         |소문자 (가급적 단어 하나)
-탭 사용	       | true
-줄 바꿈	       | 120자 초과 시 또는 도트(.) 앞
-최대 라인 길이    | 120	
-제어문 블록 {}    | K&R 스타일 (여는 중괄호는 같은 줄)
-연산자 배치       | 줄 바꿈 시 연산자가 다음 줄의 앞에
-import 순서     | static -> 일반, 외부 -> 내부
-주석 스타일       | // (내부 로직)
+클래스/인터페이스명 | UpperCamelCase
+메서드/변수명     | lowerCamelCase
+상수명          | UPPER_SNAKE_CASE (static final)
+패키지명         | 소문자 + 점(.) 구분 (com.example.project)
+들여쓰기         | 공백 4칸(탭 금지)
+최대 라인 길이    | 120 (단, URL/긴 문자열은 예외 허용 권장)
+중괄호          | K&R (여는 {는 같은 줄, else/catch/finally는 닫는 }와 같은 줄)
+한 줄 if/for   | 중괄호 생략 금지 (항상 {} 사용)
+공백 규칙       | 연산자 앞뒤 공백, if ( 처럼 키워드 뒤 공백, method(a, b) 쉼표 뒤 공백
+import 규칙    | static 먼저, 그 다음 일반 import / 와일드카드 import 금지 / 사용하지 않는 import 금지
+클래스당 파일    | 한 파일에 public top-level class 1개
+멤버 선언 순서   | static 필드 → 인스턴스 필드 → 생성자 → public 메서드 → protected → package-private → private
+매직 넘버       | 의미 없는 숫자 직접 사용 지양(상수화). 단, 0,1,-1 등은 예외 허용
+예외 처리       | 빈 catch 금지(최소 로깅/코멘트) / printStackTrace() 금지(로거 사용)
+주석/Javadoc   | public API/클래스/메서드는 Javadoc 권장(팀 룰로 “필수/권장” 선택)
+
+
 
 ### 3. 커밋 메시지 컨벤션
-> 예시 
-<br>
-
-** 커밋 메시지는 type: message 형식을 따르며, 아래의 규칙을 따릅니다. **  
+커밋 메시지는 type: message 형식을 따르며, 아래의 규칙을 따릅니다.
 
 **제목 규칙**
 
@@ -76,16 +85,16 @@ import 순서     | static -> 일반, 외부 -> 내부
 
 타입 | 설명
 -- | --
-build | 
-chore | 
-content | 
-docs | 
-feat | 
-fix | 
-refactor | 
-style | 
-test | 
-deploy | 
+build    | 빌드 및 설정 변경
+chore    | 기타 작업
+content  | 데이터/초기 데이터 관련
+docs     | 문서 수정
+feat     | 기능 추가
+fix      | 버그 수정
+refactor | 리팩토링
+style    | 포맷, 세미콜론 등
+test     | 테스트 코드
+deploy   | 배포 관련
 
 #### 커밋 메시지 형식
 <pre><code>type: 제목 (#이슈번호)
@@ -102,7 +111,6 @@ deploy |
 </code></pre>
 
 ### 4. 추가 규칙
-> 예시 <br>
 <ul>
 <li>PR 제목은 커밋 메시지와 동일한 형식을 유지합니다.</li>
 <li>한 번의 PR은 하나의 목적을 가져야 합니다.</li>
@@ -136,12 +144,11 @@ deploy |
 <br />
 
 ## 코드 품질 관리 도구
-> 예시 <br>
 
 | 도구 | 역할 | 목적 |
 |------|-------------|-------------|
-| .editorconfig |  |  |
-| Checkstyle |  |  |
-| JaCoCo |  |  |
-| Java Test Fixtures |  |  |
-| SonarQube |  |  |
+| .editorconfig      | 코드 스타일 통일    | 포맷 불일치 방지 |
+| Checkstyle         | 정적 코드 분석     | 코딩 컨벤션 강제 |
+| JaCoCo             | 테스트 커버리지 측정 | 테스트 품질 가시화 |
+| Java Test Fixtures | 테스트 코드 재사용  | 미정 |
+| SonarQube          | 코드 품질 분석     | 미정 |
