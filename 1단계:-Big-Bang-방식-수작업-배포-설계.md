@@ -140,6 +140,209 @@ B. 프로필 이미지 (Profile Images - 고정 점유 데이터)
 - **한계 분석**: MAU가 10,000명으로 증가 시 월간 약 29GB의 스토리지가 필요하므로, V2 단계에서는 S3 Lifecycle Policy(오래된 파일 보관/삭제) 도입 검토 필요
 
 # 배포 절차 설명서
+## 사전 준비
+### JDK 설치
+- 빌드 /툴도 필요한 경우
+```
+sudo dnf update -y
+sudo dnf install -y java-21-amazon-corretto-devel
+java -version
+javac -version
+```
+- 런타임만 필요한 경우
+```
+sudo dnf update -y
+sudo dnf install -y java-21-amazon-corretto-headless
+java -version
+```
+### mysql 설치
+```
+sudo dnf update -y
+
+# 1) MySQL 공식 repo 설정 RPM 설치 (EL9용)
+sudo dnf install -y https://dev.mysql.com/get/mysql84-community-release-el9-2.noarch.rpm
+
+# 2) (권장) MySQL GPG 키 import
+sudo rpm --import https://repo.mysql.com/RPM-GPG-KEY-mysql-2023
+
+# 3) ★ AL2023에서 자주 나는 문제 해결:
+#    repo 파일의 el/$releasever 를 el/9 로 고정 (404 방지)
+sudo sed -i 's|el/\$releasever|el/9|g' /etc/yum.repos.d/mysql*.repo
+
+# 4) 메타데이터 갱신
+sudo dnf clean all
+sudo dnf makecache --refresh
+
+# 5) MySQL 서버 설치
+sudo dnf install -y mysql-community-server
+
+# 6) 부팅 자동 시작 + 즉시 시작
+sudo systemctl enable --now mysqld
+sudo systemctl status mysqld --no-pager
+
+# 7) 초기 root 임시 비밀번호 확인
+sudo grep 'temporary password' /var/log/mysqld.log
+```
+
+> 이후 비밀번호 재설정 필요
+
+### Node 설치
+```
+sudo dnf update -y
+sudo dnf install -y nodejs22 nodejs22-npm
+
+# 버전 확인 (네임스페이스 실행파일)
+node-22 -v
+npm-22 -v
+```
+### nginx 설치
+```
+sudo dnf update -y
+#nginx 설치
+sudo dnf install -y nginx
+
+#부팅 시 자동 시작
+sudo systemctl enable --now nginx
+sudo systemctl status nginx --no-pager
+```
+
+conf 파일 수정 (각 서버로 라우팅)
+```
+sudo tee /etc/nginx/conf.d/app.conf >/dev/null <<'EOF'
+# /api/ -> Spring(8080), 그 외 -> Next(3000)
+
+upstream spring_backend {
+    server 127.0.0.1:8080;
+}
+
+upstream next_backend {
+    server 127.0.0.1:3000;
+}
+
+server {
+    listen 80;
+    server_name ktb-rian.com;  
+
+    # 공통 프록시 헤더
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    # /api/ 요청은 Spring으로
+    location /api/ {
+        proxy_pass http://spring_backend;
+        proxy_http_version 1.1;
+        proxy_read_timeout 60s;
+    }
+
+    # 그 외는 Next로
+    location / {
+        proxy_pass http://next_backend;
+        proxy_http_version 1.1;
+
+        # WebSocket/HMR 대응 (Next dev/일부 기능)
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        proxy_read_timeout 60s;
+    }
+}
+EOF
+```
+
+설정 문법 검사 → 리로드
+```
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+route53 → ec2에 연결
+
+certbot 설치
+```
+sudo dnf update -y
+sudo dnf install -y python3 python3-devel augeas-libs gcc
+
+sudo python3 -m venv /opt/certbot
+sudo /opt/certbot/bin/pip install --upgrade pip
+sudo /opt/certbot/bin/pip install certbot certbot-nginx
+
+sudo ln -sf /opt/certbot/bin/certbot /usr/bin/certbot
+certbot --version
+```
+
+인증서 발급 + nginx에 https 자동 적용
+```
+sudo certbot --nginx -d ktb-rian.com --redirect
+```
+
+자동 갱신
+```
+sudo certbot renew --dry-run
+```
+
+### Spring
+local 빌드
+```
+# 전체 빌드 - 테스트 포함
+./gradlew clean build 
+
+# 실행 가능한 스프링 부트 jar
+./gradlew clean bootJar 
+```
+
+ec2 전달
+```
+ scp -i /path/to/key.pem build/libs/your-app.jar ec2-user@EC2_PUBLIC_IP:/home/
+ec2-user/
+```
+
+ec2에서 배포
+```
+java -jar app.jar
+```
+
+### Next.js
+local 빌드
+```
+npm install      # node_modules 설치
+npm run build
+```
+
+ec2로 전달
+```
+cd /Users/haseonghun/Desktop
+
+#압축
+tar czf bigbang_nextjs.tgz bigbang_nextjs
+
+#scp로 전송
+scp -i /Users/haseonghun/Desktop/community.pem bigbang_nextjs.tgz ec2-user@ktb-rian.com:/home/ec2-user/nextjs.tgz
+```
+
+ec2에서 배포
+```
+#압축 해제
+tar xzf /home/ec2-user/nextjs.tgz -C /home/ec2-user/nextjs --strip-components=1
+cd /home/ec2-user/nextjs
+npm install --omit=dev
+npm run start
+
+#백그라운드 서버 구동
+nohup npm run start > node.log 2>&1 &
+```
+
+### 추가
+특정 포트에서 돌아가는 프로세스 확인
+```
+sudo ss -ltnp | grep ':80'
+```
+
+해당 프로세스 죽이기
+```
+sudo kill {pid}
+```
 
 # 도입 배경 및 한계 분석
 ## Big Bang 배포 방식을 현재 채택 이유
