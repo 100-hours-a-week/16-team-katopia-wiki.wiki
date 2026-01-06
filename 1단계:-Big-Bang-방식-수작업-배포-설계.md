@@ -282,7 +282,7 @@ sudo certbot --nginx -d ktb-rian.com --redirect
 sudo certbot renew --dry-run
 ```
 
-### Spring
+## Spring
 local 빌드
 ```
 # 전체 빌드 - 테스트 포함
@@ -303,7 +303,7 @@ ec2에서 배포
 java -jar app.jar
 ```
 
-### Next.js
+## Next.js
 local 빌드
 ```
 npm install      # node_modules 설치
