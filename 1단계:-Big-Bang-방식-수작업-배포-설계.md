@@ -333,7 +333,7 @@ npm run start
 nohup npm run start > node.log 2>&1 &
 ```
 
-### 추가
+## 추가
 특정 포트에서 돌아가는 프로세스 확인
 ```
 sudo ss -ltnp | grep ':80'
