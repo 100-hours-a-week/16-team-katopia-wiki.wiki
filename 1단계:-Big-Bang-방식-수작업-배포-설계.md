@@ -194,7 +194,7 @@ cd /Users/haseonghun/Desktop
 ```
 
 ## Spring
-## 
+
 
 1. local 빌드
     
@@ -237,16 +237,6 @@ cd /Users/haseonghun/Desktop
     #백그라운드 서버 구동
     nohup java -jar bigbang_spring-0.0.1-SNAPSHOT.jar > spring.log 2>&1 &
     ```
-    
-    예시(.jar 안에 application-secret.yml 미포함)
-    
-    ```bash
-    spring:
-      config:
-        import: "optional:file:/opt/app/config/application-secret.yml"
-    ```
-    
-    → /opt/app/config/application-secret.yml 위치에 파일이 있어야 됨.
     
 
 # Nextjs
