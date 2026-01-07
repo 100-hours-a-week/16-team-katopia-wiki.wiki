@@ -128,10 +128,10 @@ deploy   | 배포 관련
 <br />
 
 ## ERD
-> ERD 이미지 또는 링크 삽입
+> [ERD 보기](https://www.erdcloud.com/d/z6rxkLgWSe993c9M7)
 
 ## 테이블 정의서
-> 테이블 정의서 링크 삽입
+> [테이블 정의서 보기](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Table-Definition-Document)
 
 <br />
 
