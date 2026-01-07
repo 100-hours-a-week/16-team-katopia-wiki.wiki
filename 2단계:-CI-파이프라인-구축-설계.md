@@ -10,7 +10,7 @@
     도구 성격 | 오픈 소스 | GitHub 통합 SaaS | GitLab 통합 플랫폼 | AWS 전용 오케스트레이터
     설정 방식 | GUI 및 Jenkinsfile (Groovy) | YAML (.github/workflows) | YAML (.gitlab-ci.yml) | AWS Console / IaC (Terraform)
     관리 주체 | 사용자 직접 관리 | GitHub | GitLab | AWS
-    확장성 | 다양한 플러그인(1,800+) | Marketplace Action 활용 | 내장 기능 및 Docker 중심 | AWS 서비스 간 연동 최적화
+    확장성 | 다양한 플러그인(1,800+) | Marketplace 활용 | 내장 기능 및 Docker 중심 | AWS 서비스 간 연동 최적화
     가격 | 무료 | 무료 티어 제공 | 무료 티어 제공 | 파이프라인당 비용 + 실행비
 
 
