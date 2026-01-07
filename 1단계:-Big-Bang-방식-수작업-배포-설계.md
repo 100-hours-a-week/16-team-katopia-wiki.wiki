@@ -21,6 +21,17 @@ DAU | 30명
 <img width="1166" height="572" alt="빅뱅배포 drawio (1)" src="https://github.com/user-attachments/assets/efb2bd2c-cd7a-45ea-b8b0-4f272a10e086" />
 
 # 배포 절차 설명서
+(해당 문서에서 정리한 모든 명령어는 직접 검증 완료한 명령어 입니다.)
+
+배포 전에 사전으로 준비해야 하는 요소들은 다음과 같습니다. 
+
+1. nginx 설치 및 conf 파일 수정(리버스 프록시와 tls 설정)
+2. jdk 설치
+3. node 설치
+4. mysql 설치 및 database 세팅
+
+Amazon linux 기준 해당 요소들을 설치할 수 있는 명령어를 정리했습니다.
+
 ## 사전 준비
 ### JDK 설치
 - 빌드 /툴도 필요한 경우
@@ -138,8 +149,6 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-route53 → ec2에 연결
-
 certbot 설치
 ```
 sudo dnf update -y
@@ -163,68 +172,165 @@ sudo certbot --nginx -d ktb-rian.com --redirect
 sudo certbot renew --dry-run
 ```
 
-## Spring
-local 빌드
-```
-# 전체 빌드 - 테스트 포함
-./gradlew clean build 
+## 수작업 배포 요소
+저희 서비스는 spring과 nextjs 두 개의 서버를 필요로 하므로 해당 서버들의 구체적인 배포과정을 명령어와 함께 정리했습니다. 
 
-# 실행 가능한 스프링 부트 jar
-./gradlew clean bootJar 
-```
+공통적인 순서는 아래와 같습니다.
 
-ec2 전달
-```
- scp -i /path/to/key.pem build/libs/your-app.jar ec2-user@EC2_PUBLIC_IP:/home/
-ec2-user/
-```
+로컬 빌드 → 빌드 결과물 ec2 전달 → ec2에서 배포
 
-ec2에서 배포
-```
-java -jar app.jar
+이후 기존에 구동되는 서버 프로세스를 내려야하기 때문에 프로세스의 PID와 이를 죽일 수 있는 명령어까지 정리해두었습니다. 
+
+아래와 같이 일반적으로 이해할 수 있게 명령어를 만들었고
+
+```bash
+cd <LOCAL_WORKDIR>
 ```
 
-## Next.js
-local 빌드
-```
-npm install      # node_modules 설치
-npm run build
-```
+직접 붙여넣기만 하면 적용 가능한 형태로도 정리해두었습니다. 
 
-ec2로 전달
-```
+```bash
 cd /Users/haseonghun/Desktop
-
-#압축
-tar czf bigbang_nextjs.tgz bigbang_nextjs
-
-#scp로 전송
-scp -i /Users/haseonghun/Desktop/community.pem bigbang_nextjs.tgz ec2-user@ktb-rian.com:/home/ec2-user/nextjs.tgz
 ```
 
-ec2에서 배포
-```
-#압축 해제
-tar xzf /home/ec2-user/nextjs.tgz -C /home/ec2-user/nextjs --strip-components=1
-cd /home/ec2-user/nextjs
-npm install --omit=dev
-npm run start
+## Spring
+## 
 
-#백그라운드 서버 구동
-nohup npm run start > node.log 2>&1 &
-```
+1. local 빌드
+    
+    ```bash
+    # 전체 빌드 - 테스트 포함
+    ./gradlew clean build 
+    
+    # 실행 가능한 스프링 부트 jar
+    ./gradlew clean bootJar 
+    ```
+    
 
-## 추가
+1. 빌드 결과물 ec2 전달
+    
+    
+    ```bash
+    scp -i <PEM_KEY_PATH> <LOCAL_JAR_GLOB> <EC2_USER>@<EC2_HOST>:<REMOTE_DIR>
+    ```
+    
+    예시
+    
+    ```bash
+      scp -i /Users/haseonghun/Desktop/community.pem build/libs/*.jar ec2-user@ktb-rian.com:/home/ec2-user/spring
+    ```
+    
+
+1. ec2에서 배포
+    
+    ```bash
+    java -jar <APP_JAR_NAME>.jar
+    ```
+    
+    예시 (.jar 안에 application-secret.yml 포함)
+    
+    ```bash
+    cd /home/ec2-user/spring
+    
+    java -jar bigbang_spring-0.0.1-SNAPSHOT.jar
+    
+    #백그라운드 서버 구동
+    nohup java -jar bigbang_spring-0.0.1-SNAPSHOT.jar > spring.log 2>&1 &
+    ```
+    
+    예시(.jar 안에 application-secret.yml 미포함)
+    
+    ```bash
+    spring:
+      config:
+        import: "optional:file:/opt/app/config/application-secret.yml"
+    ```
+    
+    → /opt/app/config/application-secret.yml 위치에 파일이 있어야 됨.
+    
+
+# Nextjs
+
+1. local 빌드
+    
+    ```bash
+    npm install      # node_modules 설치
+    npm run build
+    ```
+    
+
+1. 빌드 결과물 ec2로 전달
+    
+    ```bash
+    # 1) 로컬에서 작업 디렉토리로 이동
+    cd <LOCAL_WORKDIR>
+    
+    # 2) 압축(tar.gz) 생성
+    tar czf <ARCHIVE_NAME>.tgz <PROJECT_DIR>
+    
+    # 3) scp로 EC2에 전송
+    scp -i <PEM_KEY_PATH> <ARCHIVE_NAME>.tgz <EC2_USER>@<EC2_HOST>:<REMOTE_DEST_PATH>
+    
+    ```
+    
+    예시
+    
+    ```bash
+    cd /Users/haseonghun/Desktop
+    
+    #압축
+    tar czf bigbang_nextjs.tgz bigbang_nextjs
+    
+    #scp로 전송
+    scp -i /Users/haseonghun/Desktop/community.pem bigbang_nextjs.tgz ec2-user@ktb-rian.com:/home/ec2-user/nextjs.tgz
+    ```
+    
+
+1. ec2에서 배포
+    
+    ```bash
+    # 1) 압축 해제
+    tar xzf <REMOTE_ARCHIVE_PATH> -C <APP_DIR> --strip-components=1
+    # 예: tar xzf /home/ec2-user/nextjs.tgz -C /home/ec2-user/nextjs --strip-components=1
+    
+    # 2) 앱 디렉토리로 이동
+    cd <APP_DIR>
+    # 예: cd /home/ec2-user/nextjs
+    
+    # 3) 의존성 설치 (프로덕션만)
+    npm install --omit=dev
+    
+    # 4) 서버 실행 (포그라운드)
+    npm run start
+    
+    ```
+    
+    예시
+    
+    ```bash
+    #압축 해제
+    tar xzf /home/ec2-user/nextjs.tgz -C /home/ec2-user/nextjs --strip-components=1
+    cd /home/ec2-user/nextjs
+    npm install --omit=dev
+    npm run start
+    
+    #백그라운드 서버 구동
+    nohup npm run start > node.log 2>&1 &
+    ```
+    
+
+추가
+
 특정 포트에서 돌아가는 프로세스 확인
-```
+
+```bash
 sudo ss -ltnp | grep ':80'
 ```
 
 해당 프로세스 죽이기
-```
+```bash
 sudo kill {pid}
 ```
-
 
 
 ## Nginx 설치 이유
