@@ -18,7 +18,8 @@ DAU | 30명
 프로필 수정 | 0.05 | 1.5 | 0.0000174
 
 # 수작업 배포 아키텍처 다이어그램
-<img width="1061" height="471" alt="Image" src="https://github.com/user-attachments/assets/8120d89c-7d58-4430-9447-74a052922378" style="width: 60%;"/>
+<img width="1166" height="572" alt="빅뱅배포 drawio (1)" src="https://github.com/user-attachments/assets/efb2bd2c-cd7a-45ea-b8b0-4f272a10e086" />
+
 
 ## Nginx 설치 이유
 
