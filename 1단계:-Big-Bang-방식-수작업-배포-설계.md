@@ -359,25 +359,36 @@ nginx를 앞단에 두어 단일 진입점으로 사용하면 얻을 수 있는 
 
 ## DB 및 메모리 예측
 ### DB 메모리 사용량(MySQL 기준)
-1. **MySQL 기본 엔진**: 400-500MB
-2. **커넥션 풀**: 3-5MB
+<img width="842" height="886" alt="Image" src="https://github.com/user-attachments/assets/55df8358-14c9-4974-9001-0a48b78165ee" />
+
+1. **MySQL 기본 엔진**: 459MB
+2. **커넥션 풀**: 10.6MB(최대치 계산)
     - DAU 30명, 최고 RPS 0.0017 → 동시 접속자가 1~2명
-    - 활성 커넥션 2개 * 1MB = 2MB
-    - 유휴 커넥션 8개 * 0.05MB = 0.4MB
-    - 커넥션 풀 오버헤드: 0.5MB
+    - 유휴 커넥션 8개 * 1MB = 8MB
+    - 활성 커넥션 2개 * 1.3MB = 2.6MB
+        - 회원가입: thread_stack + 추가 버퍼 없음 = 1MB
+        - 게시물 검색: thread_stack + read_buffer_size + sort_buffer_size = 1.38MB
+        - 게시물 작성: thread_stack + 추가 버퍼 없음 = 1MB
+        - 게시물 상세 조회: thread_stack + join_buffer_size = 1.256MB
+        - 프로필 수정: thread_stack + 추가 버퍼 없음 = 1MB
+        - 평균 RPS로 계산했을 때 평균 활성 커넥션 메모리 = 1.3MB
 3. **InnoDB Buffer Pool**: 디스크 I/O를 줄이기 위해 RAM에 데이터를 캐싱하는 영역
     - 사용자: 100명 * 평균 1KB(또는 0.5MB) = 100KB
     - 게시물: 6건/일 * 30명 * 평균 2KB(또는 1MB) * 30일 * 3개월 = 31.6MB
     - 좋아요/태그 등(게시글 당 평균 5개의 상호작용 가정): 40.5MB
-    - 인덱스: 데이터의 30-50% = 36-60MB
+    - 인덱스: 데이터의 30-50% = 36~60MB
     - 총 예상 데이터: ~130MB → 여유를 위해 **256MB 설정**
+        - 128MB 청크 단위로 쪼개어 관리하기 때문에 128MB 단위로 설정
 4. **기타 버퍼(sort, join 등)**: 20-30MB
 
-**총 DB 메모리: 약 680-790MB**
+**총 DB 메모리: 745 ~ 755MB**
 
 > 이미지의 저장 방식에 따라 이미지 캐싱이 추가되면 DB 메모리가 2.5GB 이상으로 증가 가능
 
 ### BE 메모리 사용(Spring Boot)
+<img width="1316" height="32" alt="Image" src="https://github.com/user-attachments/assets/451e7f6a-d7b2-4f10-b123-b01da82738c4" />
+
+- 간단한 애플리케이션 실행: **382MB**
 - 로컬에서 빌드 후 애플리케이션 실행
     - 실행: **500-700MB**
 - EC2 내부에서 빌드 후 애플리케이션 실행
@@ -385,14 +396,18 @@ nginx를 앞단에 두어 단일 진입점으로 사용하면 얻을 수 있는 
     - 실행: 500-700MB
 
 ### FE 메모리 사용(Next.js)
+<img width="1510" height="74" alt="Image" src="https://github.com/user-attachments/assets/1479417c-897d-4b91-b8f8-19d192617494" />
+
+- 간단한 애플리케이션 실행: **156MB**(next-server 프로세스 + npm 프로세스)
 - 로컬에서 빌드 후 전송 (next start)
-    - 실행: **200-400MB**(Node.js 런타임 + Next.js 서버)
+    - 실행: **200 ~ 400MB**
 - EC2 내부에서 빌드 후 실행
     - 빌드 중 메모리 피크: 800MB-1.5GB
     - 실행: 200-400MB
 
 ### OS(Ubuntu Linux)
-<img width="730" height="37" alt="Image" src="https://github.com/user-attachments/assets/860a4202-2af5-4e72-99fc-0aa74c18a444" />. 
+<img width="730" height="37" alt="Image" src="https://github.com/user-attachments/assets/860a4202-2af5-4e72-99fc-0aa74c18a444" />
+
 - 435MB
 
 ## EC2 선정 이유
