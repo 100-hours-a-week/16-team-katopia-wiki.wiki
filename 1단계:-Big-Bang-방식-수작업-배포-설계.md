@@ -376,9 +376,8 @@ TLS는 처음 클라이언트와 서버가 3-way handshake로 연결할 때 대�
     - 실행: 200-400MB
 
 ### OS(Ubuntu Linux)
-- 시스템 기본: 200-300MB
-- 파일 시스템 캐시 및 버퍼: 100-200MB
-- 총: **400-500MB**
+<img width="730" height="37" alt="Image" src="https://github.com/user-attachments/assets/860a4202-2af5-4e72-99fc-0aa74c18a444" />
+- 435MB
 
 ## EC2 선정 이유
 위 메모리 요구사항을 계산한 결과 하나의 인스턴스로 배포하는 경우 약 2.4GB의 메모리가 필요합니다.
