@@ -405,7 +405,7 @@ nginx를 앞단에 두어 단일 진입점으로 사용하면 얻을 수 있는 
     - 빌드 중 메모리 피크: 800MB-1.5GB
     - 실행: 200-400MB
 
-### OS(Ubuntu Linux)
+### OS(Amazon Linux)
 <img width="730" height="37" alt="Image" src="https://github.com/user-attachments/assets/860a4202-2af5-4e72-99fc-0aa74c18a444" />
 
 - 435MB
