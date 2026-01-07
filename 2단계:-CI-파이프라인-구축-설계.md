@@ -3,11 +3,27 @@
 
 # CI 설계 문서
 ## 선택한 CI 도구
+- CI 도구 비교
+
+    | | Jenkins | GitHub Actions | GitLab CI | AWS CodePipeline
+    -- | -- | -- | -- | --
+    도구 성격 | 오픈 소스 | GitHub 통합 SaaS | GitLab 통합 플랫폼 | AWS 전용 오케스트레이터
+    설정 방식 | GUI 및 Jenkinsfile (Groovy) | YAML (.github/workflows) | YAML (.gitlab-ci.yml) | AWS Console / IaC (Terraform)
+    관리 주체 | 사용자 직접 관리 | GitHub | GitLab | AWS
+    확장성 | 1,800+ 플러그인 (무한대) | Marketplace Action 활용 | 내장 기능 및 Docker 중심 | AWS 서비스 간 연동 최적화
+    가격 | 무료 | 무료 티어 제공 | 무료 티어 제공 | 파이프라인당 비용 + 실행비
+
+
 - **선택 도구**: GitHub Actions
 - **선택 이유**:
-    - 별도의 인프라 관리 비용(Jenkins 서버 등) 없이 GitHub 저장소와 즉시 연동 가능.
+    - 단일 인스턴스 환경에 적합
+        - 별도의 인프라(Jenkins 서버 등) 없이 GitHub 저장소와 즉시 연동 가능.
+    - GitHub에 종속되어 있지만 소스 저장소로 GitHub를 사용
+        - 별도의 관리가 필요하지 않음(보안 패치, 서버 용량 관리 등)
+        - 깃허브 이벤트(PR 등)와 강력한 연동
+        - 빠른 실패(Fail Fast)를 위해 PR 생성 시 즉각적인 피드백 제공에 최적화.
     - `YAML` 설정을 통한 파이프라인 버전 관리 용이.
-    - 빠른 실패(Fail Fast)를 위해 PR 생성 시 즉각적인 피드백 제공에 최적화.
+    - 프로젝트의 구조 상 복잡한 빌드 로직이 필요하지 않음.
 
 ## 파이프라인 단계별 세부 설계
 ### A. 프론트엔드(Next.js) 파이프라인
@@ -16,7 +32,7 @@
         - actions/setup-node
             - **의미**: GitHub Actions가 제공하는 **공식 라이브러리**입니다.
             - **역할**: GitHub Actions가 실행되는 가상 머신(리눅스 등)에 지정한 **특정 Node.js 버전**을 설치하고 환경 변수를 세팅합니다.
-            - **왜 하는가?**: 개발자마다 로컬의 Node 버전이 다를 수 있는데, CI 서버에서는 항상 동일한 버전으로 빌드하여 **"내 컴퓨터에선 되는데 서버에선 안 돼요"**라는 상황을 방지하기 위해서입니다.
+             - **왜 하는가?**: 개발자마다 로컬의 Node 버전이 다를 수 있는데, CI 서버에서는 항상 동일한 버전으로 빌드하여 **"내 컴퓨터에선 되는데 서버에선 안 돼요"**라는 상황을 방지하기 위해서입니다.
     - `npm ci`를 통해 의존성 설치 (잠금 파일을 기반으로 일관된 환경 보장).
         - npm ci
             
