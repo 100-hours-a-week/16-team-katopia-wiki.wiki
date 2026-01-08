@@ -711,6 +711,7 @@ H2O | C | Event-driven | 매우 좋음 | 매우 좋음 | 지원 | HTTP/2, 3
 - 하나의 EC2로 배포하는 빅뱅 배포 방식은 채택했기 때문에 사용자가 많아지면 메모리 사용량이 급격히 증가하는 Apache를 제외했습니다.
 
 <img width="733" height="557" alt="Image" src="https://github.com/user-attachments/assets/86130f54-118e-43c1-a632-fa830d610e4d" />
+
 [출처](https://tech.ssut.me/h2o-a-webserver-optimized-for-http2-benchmarks/)
 
 #### Nginx
