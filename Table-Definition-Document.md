@@ -211,37 +211,40 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 인스타그램과 동일하게 한 사용자는 여러 사용자를 팔로우할 수 있고, 동시에 여러 사용자에게 팔로우될 수 있으므로 `members`와 자기참조 N:M 관계를 표현합니다.
 
 - 이 테이블은 “관계 자체”가 엔티티이고, 중복이 의미가 없으므로 (follower_id, followed_id)를 복합 PK로 두는 식별 관계가 논리적으로 자연스럽습니다.
-- 다만 JPA 개발 편의/확장성(추가 컬럼이 늘어나는 경우)을 고려하면, 개발 단계에서는 대리키(id)를 두는 비식별 관계도 실무에서 많이 선택합니다.
+- 다만 JPA 개발 편의성을 고려해 대리키(id)를 두는 비식별 관계를 채택합니다.
 
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
-| 식별/비식별 관계 | 식별 관계(권장) | 팔로우는 “관계 1건”이 곧 식별 단위이며 (follower, followed) 조합의 중복이 의미 없음 |
-| 식별키 | (follower_id, followed_id) | 동일 관계 중복 방지(핵심 제약). 맞팔은 (A,B)와 (B,A) 2건으로 표현 |
-| JPA 대리키 | Y권장 | JPA에서의 복합키 매핑 구현난이도가 높으므로 대리키(id) 권장 |
-| 연관관계 | members 1:N (follows as follower) / members 1:N (follows as followed) | 사용자 한 명은 여러 팔로우 관계의 “행위자/대상자”가 될 수 있음 |
+| ERD 관계 | 비식별관계 | 팔로우는 관계 자체가 식별단위이지만, JPA 개발 편의성을 고려해 식별관계 채택 |
+| 식별키 | 대리키: id, 복합 유니크 제약: (follower_id, followed_id) | 동일 관계 중복 방지(핵심 제약). 맞팔은 (A,B)와 (B,A) 2건으로 표현 |
+| JPA 대리키 | Y | JPA 개발 편의성을 고려해 대리키(id) 사용 |
+| 연관관계 | members 1:N (follows as follower),  members 1:N (follows as followed) | 사용자 한 명은 여러 팔로우 관계의 “행위자/대상자”가 될 수 있음 |
 
 ## 2. 기능적 역할
 
 - 팔로우/언팔로우 토글(중복 방지 포함)
 - 팔로워 수 / 팔로잉 수 집계
-- 맞팔 여부 판정(상호 관계 존재 여부)
 - 팔로우 이벤트 기반 알림 생성
-- (확장) 비공개 계정/팔로우 요청/차단 정책의 기반
+- 계정 검색 시 팔로우/팔로잉/맞팔 상태 별 표시
 
 ## 3. 컬럼 정의
 
 | No | 컬럼 | 타입 | 제약 | 설명 | 설계 근거 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | follower_id | BIGINT | pk, fk, nn | 팔로우 하는 사용자 | 행위자 기준 |
-| 2 | followed_id | BIGINT | pk, fk, nn | 팔로우 당하는 사용자 | 대상자 기준 |
-| 3 | created_at | DATETIME | nn | 팔로우 시작일 | [요구사항] 날짜 저장 + 정렬/알림 표시 |
+| 1 | id | BIGINT | pk, nn | JPA 대리키 | 행위자 기준 |
+| 2 | follower_id | BIGINT | fk, nn | 팔로우 행위자 | 행위자 기준 |
+| 3 | followed_id | BIGINT | fk, nn | 팔로우 대상자 | 대상자 기준 |
+| 4 | created_at | DATETIME | nn | 팔로우 시작일 | [요구사항] 날짜 저장 + 정렬/알림 표시 |
+| 5 | status | ENUM(’UNFOLLOWED’) | nn | 팔로우 취소 | 확장성(차단 기능 추가)을 고려해 언팔을 상태로 표현함, 소프트 삭제 |
 
 ## 4. 인덱스 정의 및 근거
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `pk_member_follower (follower_id, followed_id)` | 팔로우 중복 검증 및 조회 최적화 |
-| `pk_member_followed (followed_id, follower_id)` | 팔로워 중복 검증 및 조회 최적화 |
+| `idx_follower_followed_status (follower_id, followed_id, status)` | 팔로잉 여부 조회 최적화, 중복 팔로우 방지 |
+| `idx_followed_follower_status (followed_id, follower_id, status)` | 팔로워 여부 조회 최적화 |
+| `idx_follower_status (follower_id, status)` | 팔로잉 목록 조회 최적화 |
+| `idx_followed_status (followed_id, status)` | 팔로워 목록 조회 최적화 |
 
 ## 5. 향후 확장성 고려
 
@@ -249,7 +252,6 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 | --- | --- |
 | 차단/블랙리스트 | 조회 및 정책을 고려해 별도 테이블로 분리 또는 상태 필드 추가 |
 | 비공개 계정 + 팔로우 요청(인스타 핵심) | 조회 및 정책을 고려해 별도 테이블로 분리 또는 상태 필드 추가 |
-| 팔로워 수 집계 최적화 | 트래픽 증가 시 `members.follower_count`, `members.following_count`를 반정규화 + 이벤트 기반 증감 |
 | 맞팔 전용 조회 최적화 | 인덱스 추가 |
 
 
