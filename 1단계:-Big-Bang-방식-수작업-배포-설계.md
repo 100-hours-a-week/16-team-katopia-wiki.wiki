@@ -50,6 +50,66 @@ DAU | 30
 <p>피드 조회(20) 대비 검색(5)은 <strong>4:1 비율</strong>을 갖는 경향이 있으므로 검색을 5로 가정합니다. 동일하게 쓰기와 읽기의 비율은 100:1이므로 프로필 수정은 0.05로 가정합니다.</p>
 <!-- notionvc: 87f6dc37-e03e-4fab-bbf9-dc297e878378 -->
 
+<h2>Executive Summary</h2>
+<p>본 보고서는 K6 부하 테스트를 통해 식별한 서비스의 최대 수용 인원을 분석합니다.</p>
+<h3>핵심 결론</h3>
+<p><strong>서비스 최대 수용 인원: 2,296명 (동시 접속자 기준)</strong></p>
+<ul>
+<li><strong>Break Point VU</strong>: 2,300</li>
+<li><strong>안전 마진 적용</strong>: 2,296명 (99.8% 수준)</li>
+<li><strong>병목 원인</strong>: CPU (2 vCPU 한계)</li>
+<li><strong>신뢰도</strong>: 높음 (실제 테스트 기반)</li>
+</ul>
+<hr>
+<h2>1. 테스트 개요</h2>
+<p><strong>왜 CPU가 병목인가?</strong></p>
+<pre><code>t3.medium: 2 vCPU
+
+2개의 CPU 코어로 처리해야 할 것:
+1. Nginx (리버스 프록시, 경량)
+2. Spring Boot
+   - Tomcat 200 스레드
+   - JVM GC
+   - 비즈니스 로직
+3. Next.js (Node.js 서버)
+4. MySQL (데이터베이스)
+5. OS 오버헤드
+
+→ 2 vCPU가 모든 것을 처리하기에 부족
+
+</code></pre>
+<h3>1.1 테스트 환경</h3>
+
+항목 | 사양
+-- | --
+인스턴스 타입 | AWS EC2 t3.medium
+vCPU | 2 코어
+메모리 | 4GB RAM
+OS | Amazon Linux 2023
+애플리케이션 | Spring Boot 3.2.1 + Next.js 14.2
+데이터베이스 | MySQL 8.4 (동일 인스턴스)
+네트워크 | Nginx 리버스 프록시
+
+
+<hr>
+<h3>2.2 Break Point 식별 근거</h3>
+<h3>근거 1: CPU 포화 상태 확인</h3>
+<pre><code>VU 2,300 도달 시점:
+- CPU 사용률: 80% 돌파 후 80-100% 왔다갔다
+- Context Switching 증가
+- OS 스케줄링 지연 발생
+
+</code></pre>
+<p><strong>관찰 사실</strong>:</p>
+<ul>
+<li>VU 2,000까지: CPU 70-80% (여유 있음)</li>
+<li>VU 2,300부터: CPU 80-100% (포화)</li>
+<li>VU 2,500 이상: CPU 100% 고정 (한계 도달)</li>
+</ul>
+<p><strong>결론</strong>: VU 2,300이 CPU 병목의 시작점</p>
+<!-- notionvc: 20d9186e-5042-48fc-9c66-fa05341ec822 -->
+
+
 ## AWS 사용 이유
 
 <img width="847" height="629" alt="Image" src="https://github.com/user-attachments/assets/8b0c1d89-16eb-403a-9071-32f7560535a8" />
