@@ -1,6 +1,9 @@
 # 테이블 정의서(Table Definition Document)
 패션 SNS katopia의 데이터베이스 테이블 정의서입니다.
 
+
+---
+
 <details>
   <summary>members</summary>
   <div markdown="1">
@@ -70,10 +73,15 @@
   </div>
 </details>
 
+---
+
+
+
+<!------------profile------------>
+
 <details>
   <summary>profile</summary>
   <div markdown="1">
-
 
 ## 1. 테이블 설명
 
@@ -119,14 +127,18 @@
 | 정합성 보정 | 주기적 배치로 재계산 후 보정 |
 | 개인정보 정책(탈퇴) | 탈퇴 시 복구 불가능. 회원 탈퇴 사유 분석 데이터로 활용 시 유지 |
 
-
   </div>
 </details>
+
+---
+
+
+
+<!------------refresh_tokens------------>
 
 <details>
   <summary>refresh_tokens</summary>
   <div markdown="1">
-
 
 ## 1. 테이블 설명
 
@@ -141,7 +153,7 @@ Access Token은 서버에 저장하지 않고 서명/만료 검증으로 처리�
 | ERD 관계(식별/비식별) | 비식별 관계 | refresh token은 사용자의 종속 데이터이지만, “토큰 단위 관리(폐기/만료/추적/감사)”가 필요하여 별도 엔티티로 독립 식별이 유리 |
 | 식별키 | 대리키(id) | 토큰은 회전/폐기/재사용 감지 등 운영 이벤트가 잦고, 추적/감사/로그 연계가 필요하므로 단일 PK가 관리/확장에 유리 |
 | JPA 대리키 | Y | 복합키(member_id+token_hash)로도 가능하나, 엔티티 식별/연관관계 매핑/추후 교체 체인(replaced_by) 확장 시 대리키가 유지보수에 유리 |
-| 연관관계 | 1:N (members → refresh_tokens) | 사용자 1명이 다중 디바이스/세션을 가질 수 있어 1:N이 자연스럽고, “세션 단위 revoke/전체 revoke” 모두 지원 가능 |
+| 연관관계 | members(1) : refresh_tokens(N) | 사용자 1명이 다중 디바이스/세션을 가질 수 있어 1:N이 자연스럽고, “세션 단위 revoke/전체 revoke” 모두 지원 가능 |
 
 ## 2. 기능적 역할
 
@@ -154,7 +166,7 @@ Access Token은 서버에 저장하지 않고 서명/만료 검증으로 처리�
 
 | No | 컬럼 | 타입 | 제약 | 설명 | 설계 근거 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | id | BIGINT | pk | 토큰 레코드 식별자 | 운영/감사/추적(어떤 토큰이 언제 폐기됐는지)을 위해 대리키가 유리 |
+| 1 | id | BIGINT | pk, nn | 토큰 식별자 | 운영/감사/추적(어떤 토큰이 언제 폐기됐는지)을 위해 대리키가 유리 |
 | 2 | member_id | BIGINT | fk, nn | 토큰 소유자 | 사용자 1명당 N개 세션/디바이스 토큰을 허용하기 위해 1:N 관계 필요 |
 | 3 | token_hash | VARCHAR(64) | unique, nn | refresh token 해시 | 원문 저장 금지(유출 대비). SHA-256 hex 64자리로 고정되어 길이 효율적 |
 | 4 | created_at | DATETIME | nn | 발급 시각(=issued_at) | 세션 발급 시점 기반 조회/관리(내 기기, 보안 감사) 및 디버깅에 필요 |
@@ -176,7 +188,6 @@ Access Token은 서버에 저장하지 않고 서명/만료 검증으로 처리�
 | 디바이스 세션 관리(UI) | 디바이스 정보 필드를 추가해 “내 기기 관리/강제 로그아웃” 기능 구현 |
 | 탈퇴/보안 사고 대응 정책 명확화 | 사용자 탈퇴 시 해당 member의 refresh token 전부 revoke 또는 즉시 삭제 정책을 명시(약관/보안 요구에 따라 선택) |
 | Redis 기반 세션 운영 | refresh token 상태를 Redis로 관리하되, 동일한 개념(유효/만료/폐기)으로 이관 가능. 필요 시 DB는 감사/로그 용도로 축소 가능 |
-
 
   </div>
 </details>
