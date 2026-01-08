@@ -197,7 +197,6 @@ Access Token은 서버에 저장하지 않고 서명/만료 검증으로 처리�
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
 | `idx_refresh_tokens_member_expires (member_id, expires_at)` | 사용자별 유효 토큰 조회(만료 전) 및 배치 정리 대상 조회 최적화 |
-| `idx_refresh_tokens_member_revoked (member_id, revoked_at)` | 사용자 단위의 “유효 토큰/폐기 토큰” 분리 조회, 로그아웃/전체폐기 시 대상 필터에 사용 |
 
 ## 5. 향후 확장성 고려
 
