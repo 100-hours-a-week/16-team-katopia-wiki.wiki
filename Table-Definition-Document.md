@@ -54,7 +54,7 @@
 | 6 | gender | ENUM('M', 'F') |  | 성별 | 허용값 제한으로 정합성 확보 |
 | 7 | height_cm | SMALLINT |  | 키(cm) | TINYINT 경계값 리스크 회피 |
 | 8 | weight_kg | SMALLINT |  | 몸무게(kg) | 키와 동일한 근거 |
-| 9 | enable_realtime_notification | BOOLEAN |  | 실시간 알림 동의 | 알림 생성 시 즉시 참조가 필요하므로 members에 포함 |
+| 9 | enable_realtime_notification | BOOLEAN |  | 실시간 알림 동의 | 알림 생성 시 즉시 참조가 필요하므로 members에 포함, 탈퇴 시 실시간 알림 해제 |
 | 10 | created_at | DATETIME | nn | 생성일 | 감사/통계/약관 대응 |
 | 11 | updated_at | DATETIME | nn | 수정일 | 프로필 변경 추적, 캐시 무효화/동기화 근거 |
 | 12 | deleted_at | DATETIME |  | 탈퇴일 | 소프트 삭제 + 익명화 |
@@ -66,9 +66,8 @@
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
 | `uk_members_oauth2_user_id (oauth2_user_id)` | 소셜 로그인 시 가장 빈번한 사용자 조회 경로 |
-| `uk_members_nickname (nickname, deleted_at)` | 닉네임 중복 검증, 닉네임 검색 최적화 |
-| `idx_members_deleted_at (deleted_at)` | (선택) 소프트 삭제 환경에서 `IS NULL` 필터가 반복될 경우 성능 보조 |
-| `idx_members_notification_target (enable_realtime_notification, deleted_at, id)` | 알림 대상 검증 최적화 |
+| `uk_members_nickname (nickname)` | 닉네임 중복 검증, 닉네임 검색 최적화 |
+| `idx_members_notification_target (id, enable_realtime_notification)` | 실시간 알림 대상 검증 최적화 |
 
 ## 5. 향후 확장성 고려
 
