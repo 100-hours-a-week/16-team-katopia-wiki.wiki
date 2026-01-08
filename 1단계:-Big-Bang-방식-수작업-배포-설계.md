@@ -272,8 +272,6 @@ sudo certbot renew --dry-run
 
 ## Spring
 
-## 
-
 1. CI : 로컬(spring 빌드 → ec2로 전달)
 
     <details>
@@ -371,87 +369,113 @@ sudo certbot renew --dry-run
 </details>
 # Nextjs
 
-1. local 빌드
+1. CI : 로컬(next 빌드 →압축 → ec2로 전달)
+    <details>
+    <summary>펼치기</summary>
     
-    ```bash
-    npm install      # node_modules 설치
+    ```yaml
+    set -euo pipefail
+    
+    PROJECT_DIR="/Users/haseonghun/Desktop/bigbang_nextjs"
+    BASE_DIR="/Users/haseonghun/Desktop"
+    ARCHIVE_NAME="bigbang_nextjs.tgz"
+    
+    PEM="/Users/haseonghun/Desktop/community.pem"
+    REMOTE_USER="ec2-user"
+    REMOTE_HOST="ktb-rian.com"
+    REMOTE_PATH="/home/ec2-user/nextjs.tgz"
+    
+    echo "1) cd: $PROJECT_DIR"
+    cd "$PROJECT_DIR"
+    
+    echo "2) build: npm run build"
     npm run build
+    
+    echo "3) archive: $ARCHIVE_NAME"
+    cd "$BASE_DIR"
+    rm -f "$ARCHIVE_NAME"
+    tar czf "$ARCHIVE_NAME" bigbang_nextjs
+    
+    echo "4) scp -> $REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH"
+    scp -i "$PEM" "$ARCHIVE_NAME" "${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_PATH}"
+    
+    echo "✅ done"
+    ```
+    </details>
+   
+    
+2. CD : ec2(압축 해제 → 기존 프로세스 내리기 → nextjs 배포)
+
+    <details>
+    <summary>펼치기</summary>
+    
+    ```yaml
+    set -euo pipefail
+    
+    PORT=3000
+    ARCHIVE="/home/ec2-user/nextjs.tgz"
+    APP_DIR="/home/ec2-user/nextjs"
+    LOG_FILE="node.log"
+    PID_FILE="next.pid"
+    
+    echo "== 1) Extract: ${ARCHIVE} -> ${APP_DIR} =="
+    
+    if [[ ! -f "${ARCHIVE}" ]]; then
+      echo "ERROR: archive not found: ${ARCHIVE}"
+      exit 1
+    fi
+    
+    mkdir -p "${APP_DIR}"
+    tar xzf "${ARCHIVE}" -C "${APP_DIR}" --strip-components=1
+    
+    echo "== 2) Find PID listening on :${PORT} =="
+    
+    PID="$(sudo ss -ltnp 2>/dev/null | grep ":${PORT} " | sed -n 's/.*pid=\([0-9]\+\).*/\1/p' | head -n 1 || true)"
+    
+    if [[ -n "${PID}" ]]; then
+      echo "Found PID: ${PID} (killing...)"
+      sudo kill "${PID}" || true
+    
+      # 종료 대기 (최대 20초)
+      for i in {1..20}; do
+        if sudo kill -0 "${PID}" 2>/dev/null; then
+          sleep 1
+        else
+          echo "Process stopped."
+          break
+        fi
+      done
+    
+      # 아직 살아있으면 강제 종료
+      if sudo kill -0 "${PID}" 2>/dev/null; then
+        echo "Still running -> force kill -9"
+        sudo kill -9 "${PID}" || true
+      fi
+    else
+      echo "No process is listening on :${PORT} (skip kill)"
+    fi
+    
+    echo "== 3) cd to app dir: ${APP_DIR} =="
+    cd "${APP_DIR}"
+    
+    # package.json 존재 확인
+    if [[ ! -f "package.json" ]]; then
+      echo "ERROR: package.json not found in ${APP_DIR}"
+      echo "Current files:"
+      ls -al
+      exit 1
+    fi
+    
+    echo "== 4) Start Next.js (nohup) =="
+    nohup npm run start > "${LOG_FILE}" 2>&1 &
+    NEW_PID=$!
+    echo "${NEW_PID}" > "${PID_FILE}"
+    
+    echo "✅ Started. PID=${NEW_PID}"
+    echo "LOG: tail -f ${APP_DIR}/${LOG_FILE}"
     ```
     
-
-1. 빌드 결과물 ec2로 전달
-    
-    ```bash
-    # 1) 로컬에서 작업 디렉토리로 이동
-    cd <LOCAL_WORKDIR>
-    
-    # 2) 압축(tar.gz) 생성
-    tar czf <ARCHIVE_NAME>.tgz <PROJECT_DIR>
-    
-    # 3) scp로 EC2에 전송
-    scp -i <PEM_KEY_PATH> <ARCHIVE_NAME>.tgz <EC2_USER>@<EC2_HOST>:<REMOTE_DEST_PATH>
-    
-    ```
-    
-    예시
-    
-    ```bash
-    cd /Users/haseonghun/Desktop
-    
-    #압축
-    tar czf bigbang_nextjs.tgz bigbang_nextjs
-    
-    #scp로 전송
-    scp -i /Users/haseonghun/Desktop/community.pem bigbang_nextjs.tgz ec2-user@ktb-rian.com:/home/ec2-user/nextjs.tgz
-    ```
-    
-
-1. ec2에서 배포
-    
-    ```bash
-    # 1) 압축 해제
-    tar xzf <REMOTE_ARCHIVE_PATH> -C <APP_DIR> --strip-components=1
-    # 예: tar xzf /home/ec2-user/nextjs.tgz -C /home/ec2-user/nextjs --strip-components=1
-    
-    # 2) 앱 디렉토리로 이동
-    cd <APP_DIR>
-    # 예: cd /home/ec2-user/nextjs
-    
-    # 3) 의존성 설치 (프로덕션만)
-    npm install --omit=dev
-    
-    # 4) 서버 실행 (포그라운드)
-    npm run start
-    
-    ```
-    
-    예시
-    
-    ```bash
-    #압축 해제
-    tar xzf /home/ec2-user/nextjs.tgz -C /home/ec2-user/nextjs --strip-components=1
-    cd /home/ec2-user/nextjs
-    npm install --omit=dev
-    npm run start
-    
-    #백그라운드 서버 구동
-    nohup npm run start > node.log 2>&1 &
-    ```
-    
-
-추가
-
-특정 포트에서 돌아가는 프로세스 확인
-
-```bash
-sudo ss -ltnp | grep ':80'
-```
-
-해당 프로세스 죽이기
-```bash
-sudo kill {pid}
-```
-
+    </details>
 
 ## TLS 적용 이유
 TLS를 적용시켜 https 프로토콜로 통신을 하면 아래와 같은 이점을 얻을 수 있습니다. 
