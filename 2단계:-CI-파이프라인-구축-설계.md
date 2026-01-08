@@ -95,7 +95,10 @@ Runner만 실행 머신으로 따로 있고 나머지(컨트롤 플레인, 캐�
 ### 순서
 
 1. 사전에 정의해 둔 코드 규칙을 토대로 코드 분석
+    
     - FE 코드 규칙
+    <details>
+    <summary>펼치기</summary>
         
         ### FE 코드 컨벤션 (Prettier & ESLint)
         
@@ -134,8 +137,11 @@ Runner만 실행 머신으로 따로 있고 나머지(컨트롤 플레인, 캐�
         | 무시 폴더 | dist/, node_modules/ |
         | 플러그인 | react, react-hooks, import |
         | 커스텀 룰 | no-console (warn), unused-vars (warn) |
+    </details>
+
     - BE 코드 규칙
-        
+        <details>
+        <summary>펼치기</summary>
         ### BE CheckStyle 설정
         
         https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Backend-Wiki
@@ -159,6 +165,7 @@ Runner만 실행 머신으로 따로 있고 나머지(컨트롤 플레인, 캐�
         | 매직 넘버 | 의미 없는 숫자 직접 사용 지양(상수화). 단, 0,1,-1 등은 예외 허용 |
         | 예외 처리 | 빈 catch 금지(최소 로깅/코멘트) / printStackTrace() 금지(로거 사용) |
         | 주석/Javadoc | public API/클래스/메서드는 Javadoc 권장(팀 룰로 “필수/권장” 선택) |
+    </details>
 2. 테스트
 3. 빌드
 4. 산출물 ec2에 저장
