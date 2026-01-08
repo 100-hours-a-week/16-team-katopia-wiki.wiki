@@ -425,10 +425,20 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
   </div>
 </details>
 
+---
+
+
+
+
+
+
+
+
+<!------------post_tags------------>
+
 <details>
   <summary>post_tags</summary>
   <div markdown="1">
-
 
 ## 1. 테이블 설명
 
@@ -436,24 +446,18 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
 게시글 1개는 여러 태그를 가질 수 있고, 태그 1개는 여러 게시글에 부여될 수 있으므로, 연결 테이블로 정규화합니다.
 
-또한 이 테이블은 식별 관계(identifying relationship)로 설계합니다.
+또한 이 테이블은 식별 관계(identifying relationship)로 설계할 수 있습니다.
 
-연결 관계 자체가 의미 있는 엔티티이며, “(게시글, 태그)”의 조합이 곧 관계의 유일성을 나타내므로 복합PK(post_id, tag_id)를 식별키로 사용합니다.
+연결 관계 자체가 의미 있는 엔티티이며, “(게시글, 태그)”의 조합이 곧 관계의 유일성을 나타내므로 복합PK(post_id, tag_id)를 식별키로 사용할 수 있습니다.
 
-JPA에서는 대리키를 두지 않고 복합키를 그대로 사용합니다. 이유는 다음과 같습니다.
-
-1. 관계의 유일성이 복합키로 자연스럽게 표현되고
-2. 중복 연결 방지가 핵심이며
-3. 대리키를 쓰더라도 결국 (post_id, tag_id) UNIQUE가 필요해 구조가 중복됩니다.
-
-다만, 향후 추가 관계 속성이나 조인/검색이 복잡할 경우 대리키 도입이 권장됩니다.
+하지만 JPA 개발 편의성을 고려해 대리키(id) 사용하며, 비식별 관계로 설계합니다.
 
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
 | 식별/비식별 관계 | 식별 관계 | 부모 키 조합이 곧 관계의 정체성 → (post_id, tag_id)가 PK |
 | 식별키 | (post_id, tag_id) | 동일 게시글에 동일 태그 중복 부여를 DB 차원에서 원천 차단 |
-| JPA 대리키 | 선택 | 관계 테이블의 본질이 “두 FK의 조합”이며, 대리키 도입 시에도 UNIQUE 제약이 추가로 필요해 중복 구조가 됨 |
-| 연관관계 | 1:N (posts → post_tags), 1:N (tags → post_tags) | 게시글-태그 N:M 관계를 연결 테이블로 분해 |
+| JPA 대리키 | Y | JPA 개발 편의성을 고려해 대리키(id) 사용 |
+| 연관관계 | posts(1) : post_tags(N), tags(1)  : post_tags(N) | 게시글-태그 N:M 관계를 연결 테이블로 분해 |
 
 ## 2. 기능적 역할
 
@@ -465,8 +469,9 @@ JPA에서는 대리키를 두지 않고 복합키를 그대로 사용합니다. 
 
 | No | 컬럼 | 타입 | 제약 | 설명 | 설계 근거 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | post_id | BIGINT | pk, fk, nn | 게시글 ID | 관계의 한쪽 식별자. 복합PK의 선두 컬럼으로 “게시글 기준 태그 조회”를 효율화 |
-| 2 | tag_id | BIGINT | pk, fk, nn | 태그 ID | 관계의 다른쪽 식별자. (post_id, tag_id)로 중복 연결 방지 |
+| 1 | id | BIGINT | pk, nn | JPA 대리키 | JPA 개발 편의성을 고려해 대리키(id) 사용 |
+| 2 | post_id | BIGINT | fk, nn | 게시글 ID | 관계의 한쪽 식별자. 복합PK의 선두 컬럼으로 “게시글 기준 태그 조회”를 효율화 |
+| 3 | tag_id | BIGINT | fk, nn | 태그 ID | 관계의 다른쪽 식별자. (post_id, tag_id)로 중복 연결 방지 |
 
 ## 4. 인덱스 정의 및 근거
 
@@ -481,9 +486,19 @@ JPA에서는 대리키를 두지 않고 복합키를 그대로 사용합니다. 
 | --- | --- |
 | 태그 부여 시간 기반 기능 강화 및 분석 데이터 활용 | 태그 생성일(created_at) 필드 추가 + 태그 변경 이력 테이블 추가 |
 
-
   </div>
 </details>
+
+---
+
+
+
+
+
+
+
+
+<!------------tags------------>
 
 <details>
   <summary>tags</summary>
@@ -541,6 +556,17 @@ JPA에서는 대리키를 두지 않고 복합키를 그대로 사용합니다. 
   </div>
 </details>
 
+---
+
+
+
+
+
+
+
+
+<!------------post_images------------>
+
 <details>
   <summary>post_images</summary>
   <div markdown="1">
@@ -594,6 +620,17 @@ JPA에서는 대리키를 두지 않고 복합키를 그대로 사용합니다. 
   </div>
 </details>
 
+---
+
+
+
+
+
+
+
+
+<!------------post_likes------------>
+
 <details>
   <summary>post_likes</summary>
   <div markdown="1">
@@ -645,6 +682,17 @@ ERD 관점에서 `post_likes`는 비식별 관계(권장)로 설계할 수도 �
 
   </div>
 </details>
+
+---
+
+
+
+
+
+
+
+
+<!------------post_comments------------>
 
 <details>
   <summary>post_comments</summary>
@@ -702,6 +750,17 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
   </div>
 </details>
 
+---
+
+
+
+
+
+
+
+
+<!------------post_bookmarks------------>
+
 <details>
   <summary>post_bookmarks</summary>
   <div markdown="1">
@@ -748,6 +807,17 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 
   </div>
 </details>
+
+---
+
+
+
+
+
+
+
+
+<!------------votes------------>
 
 <details>
   <summary>votes</summary>
@@ -806,6 +876,17 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
   </div>
 </details>
 
+---
+
+
+
+
+
+
+
+
+<!------------vote_items------------>
+
 <details>
   <summary>vote_items</summary>
   <div markdown="1">
@@ -862,6 +943,17 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
   </div>
 </details>
 
+---
+
+
+
+
+
+
+
+
+<!------------vote_participations------------>
+
 <details>
   <summary>vote_participations</summary>
   <div markdown="1">
@@ -915,6 +1007,17 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 
   </div>
 </details>
+
+---
+
+
+
+
+
+
+
+
+<!------------notifications------------>
 
 <details>
   <summary>notifications</summary>
