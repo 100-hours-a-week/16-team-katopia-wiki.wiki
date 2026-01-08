@@ -307,6 +307,7 @@ jobs:
 
 ```
 </details>
+
 ### 프론트엔드 (Next.js) 파이프라인
 
 1. **환경 구성 (Setup Environment)**:
