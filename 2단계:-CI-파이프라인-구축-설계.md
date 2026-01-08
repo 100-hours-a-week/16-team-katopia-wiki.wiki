@@ -1,24 +1,19 @@
 # CI 도구 비교
 
-    | | Jenkins | GitHub Actions | GitLab CI | AWS CodePipeline
-    -- | -- | -- | -- | --
-    도구 성격 | 오픈 소스 | GitHub 통합 SaaS | GitLab 통합 플랫폼 | AWS 전용 오케스트레이터
-    설정 방식 | GUI 및 Jenkinsfile (Groovy) | YAML (.github/workflows) | YAML (.gitlab-ci.yml) | AWS Console / IaC (Terraform)
-    관리 주체 | 사용자 직접 관리 | GitHub | GitLab | AWS
-    확장성 | 다양한 플러그인(1,800+) | Marketplace 활용 | 내장 기능 및 Docker 중심 | AWS 서비스 간 연동 최적화
-    가격 | 무료 | 무료 티어 제공 | 무료 티어 제공 | 파이프라인당 비용 + 실행비
+| 구분 | Jenkins | GitHub Actions | GitLab CI | AWS CodePipeline |
+|---|---|---|---|---|
+| 도구 성격 | 오픈 소스 | GitHub 통합 SaaS | GitLab 통합 플랫폼 | AWS 전용 오케스트레이터 |
+| 설정 방식 | GUI 및 Jenkinsfile (Groovy) | YAML (.github/workflows) | YAML (.gitlab-ci.yml) | AWS Console / IaC (Terraform) |
+| 관리 주체 | 사용자 직접 관리 | GitHub | GitLab | AWS |
+| 확장성 | 다양한 플러그인(1,800+) | Marketplace 활용 | 내장 기능 및 Docker 중심 | AWS 서비스 간 연동 최적화 |
+| 가격 | 무료 | 무료 티어 제공 | 무료 티어 제공 | 파이프라인당 비용 + 실행비 |
 
-
-- **선택 도구**: GitHub Actions
-- **선택 이유**:
-    - 단일 인스턴스 환경에 적합
-        - 별도의 인프라(Jenkins 서버 등) 없이 GitHub 저장소와 즉시 연동 가능.
-    - GitHub에 종속되어 있지만 소스 저장소로 GitHub를 사용
-        - 별도의 관리가 필요하지 않음(보안 패치, 서버 용량 관리 등)
-        - 깃허브 이벤트(PR 등)와 강력한 연동
-        - 빠른 실패(Fail Fast)를 위해 PR 생성 시 즉각적인 피드백 제공에 최적화.
-    - `YAML` 설정을 통한 파이프라인 버전 관리 용이.
-    - 프로젝트의 구조 상 복잡한 빌드 로직이 필요하지 않음.
+- 선택 도구: GitHub Actions
+- 선택 이유:
+  - 단일 인스턴스 환경에 적합: 별도 인프라 없이 GitHub 저장소와 즉시 연동
+  - GitHub 저장소를 사용: 관리 부담(패치/용량/보안)↓, GitHub 이벤트 연동↑
+  - `YAML`로 파이프라인 버전 관리 용이
+  - 프로젝트 구조상 복잡한 빌드 로직이 필요하지 않음
 
 
 # Github Actions
