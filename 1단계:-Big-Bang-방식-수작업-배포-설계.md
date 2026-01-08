@@ -115,6 +115,11 @@ Amazon linux 기준 해당 요소들을 설치할 수 있는 명령어를 정리
 - SSM Agent, AWS CLI 등 AWS 서비스를 사용하기 위해 반드시 필요한 요소들이 기본으로 설치되어 있습니다. 이는 개발 편의성을 높여주고 생산력을 증대시켜줍니다.
 
 ## 사전 준비
+
+<details>
+<summary>펼치기</summary>
+
+
 ### JDK 설치
 - 빌드 /툴도 필요한 경우
 ```
@@ -253,6 +258,8 @@ sudo certbot --nginx -d ktb-rian.com --redirect
 ```
 sudo certbot renew --dry-run
 ```
+
+</details>
 
 ## 수작업 배포 요소
 저희 서비스는 spring과 nextjs 두 개의 서버를 필요로 하므로 해당 서버들의 구체적인 배포과정을 명령어와 함께 정리했습니다. 
