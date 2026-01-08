@@ -1,6 +1,7 @@
 # 테이블 정의서(Table Definition Document)
 패션 SNS katopia의 데이터베이스 테이블 정의서입니다.
 
+[ERD 보기](https://www.erdcloud.com/d/z6rxkLgWSe993c9M7)
 
 ---
 
