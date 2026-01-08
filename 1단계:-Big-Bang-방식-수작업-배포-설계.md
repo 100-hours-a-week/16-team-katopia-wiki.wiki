@@ -96,7 +96,7 @@ https://www.srgresearch.com/articles/cloud-market-share-trends-big-three-togethe
 
 # AWS, GCP, Azure 비교
 
-# Cloud 요구사항
+## Cloud 요구사항
 
 현재 저희는 한 대의 인스턴스를 사용해 Nginx, Spring, Nextjs,, Mysql을 띄워 서비스를 배포할 계획입니다. 우선 인스턴스를 한 대 띄울 수 있다고 가정하면 세부 서버들은 인스턴스에 접속해 진행하므로 플랫폼에 따라 큰 차이가 없다고 판단했습니다. 
 
