@@ -601,7 +601,7 @@ TLS는 처음 클라이언트와 서버가 3-way handshake로 연결할 때 대�
 
 기술적으로 안전한 통신을 위해 그리고 사용자들의 불안감을 해소하기 위해 TlS를 적용시킨 HTTPS는 저희 서비스에 반드시 필요합니다.
 
-## Nginx 사용 이유
+## 웹서버 사용 이유
 ### 웹서버 역할
 - 정적 리소스 서빙
 	- HTML, CSS, JS, 이미지 등 서버에 저장된 정적 파일을 클라이언트에 전달.
@@ -706,12 +706,91 @@ H2O | C | Event-driven | 매우 좋음 | 매우 좋음 | 지원 | HTTP/2, 3
 		- 설정이 까다로움
 		
 ### 우리 서비스에서 선택한 웹서버
-#### Nginx
+#### H2O
 - 패션 SNS의 특징인 이미지 비중이 높고, 빠른 응답 속도을 기준으로 웹서버를 결정했습니다.
 - 하나의 EC2로 배포하는 빅뱅 배포 방식은 채택했기 때문에 사용자가 많아지면 메모리 사용량이 급격히 증가하는 Apache를 제외했습니다.
 
-#### 벤치마크 비교 자료 필요!!
+<img width="733" height="557" alt="Image" src="https://github.com/user-attachments/assets/86130f54-118e-43c1-a632-fa830d610e4d" />
 
+#### Nginx
+
+```
+starting benchmark...
+spawning thread #0: 63 total client(s). 6250 total requests
+...
+spawning thread #15: 62 total client(s). 6250 total requests
+TLS Protocol: TLSv1.2
+Cipher: ECDHE-RSA-AES128-GCM-SHA256
+Server Temp Key: ECDH P-384 384 bits
+Application protocol: h2
+progress: 10% done
+...
+progress: 100% done
+
+finished in 12.09s, 8272.15 req/s, 2.35MB/s
+requests: 100000 total, 100000 started, 100000 done, 100000 succeeded, 0 failed, 0 errored, 0 timeout
+status codes: 100000 2xx, 0 3xx, 0 4xx, 0 5xx
+traffic: 28.37MB (29749000) total, 9.73MB (10200000) headers (space savings 39.64%), 16.88MB (17700000) data
+                     min         max         mean         sd        +/- sd
+time for request:      516us       1.30s     74.59ms     59.11ms    85.52%
+time for connect:   608.48ms       3.66s       2.70s    968.20ms    82.00%
+time to 1st byte:   836.13ms       3.75s       3.19s       1.09s    82.00%
+req/s           :       8.30       51.32       15.11       14.38    82.00%
+
+Bucket           #     %       Histogram
+[0s,     150µs]  0     0.00%
+[150µs,  300µs]  0     0.00%
+[300µs,  450µs]  342   3.42%   ##
+[450µs,  600µs]  2617  26.17%  ###################
+[600µs,  750µs]  6000  60.00%  #############################################
+[750µs,  900µs]  207   2.07%   #
+[900µs,  1ms]    19    0.19%
+[1ms,    2ms]    257   2.57%   #
+[2ms,    5ms]    36    0.36%
+[5ms,    +Inf]   522   5.22%   ###
+```
+
+#### H2O
+
+```
+starting benchmark...
+spawning thread #0: 63 total client(s). 6250 total requests
+...
+spawning thread #15: 62 total client(s). 6250 total requests
+TLS Protocol: TLSv1.2
+Cipher: ECDHE-RSA-AES128-GCM-SHA256
+Server Temp Key: ECDH P-256 256 bits
+Application protocol: h2
+TLS Protocol: TLSv1.2
+Cipher: ECDHE-RSA-AES128-GCM-SHA256
+Server Temp Key: ECDH P-256 256 bits
+Application protocol: h2
+progress: 10% done
+...
+progress: 100% done
+
+finished in 8.25s, 12126.65 req/s, 2.44MB/s
+requests: 100000 total, 100000 started, 100000 done, 100000 succeeded, 0 failed, 0 errored, 0 timeout
+status codes: 100000 2xx, 0 3xx, 0 4xx, 0 5xx
+traffic: 20.10MB (21074909) total, 1.47MB (1544909) headers (space savings 91.27%), 16.88MB (17700000) data
+                     min         max         mean         sd        +/- sd
+time for request:      276us    227.02ms     71.42ms     13.34ms    92.24%
+time for connect:   349.15ms    991.57ms    732.81ms    157.30ms    63.60%
+time to 1st byte:   405.79ms       1.06s    809.04ms    169.83ms    64.10%
+req/s           :      12.02       19.16       12.62        0.79    90.70%
+
+Bucket           #     %       Histogram
+[0s,     150µs]  0     0.00%
+[150µs,  300µs]  0     0.00%
+[300µs,  450µs]  657   6.57%   ####
+[450µs,  600µs]  5740  57.40%  ###########################################
+[600µs,  750µs]  3318  33.18%  ########################
+[750µs,  900µs]  63    0.63%
+[900µs,  1ms]    7     0.07%
+[1ms,    2ms]    148   1.48%   #
+[2ms,    5ms]    9     0.09%
+[5ms,    +Inf]   58    0.58%
+```
 
 ## DB 및 메모리 예측
 ### DB 메모리 사용량(MySQL 기준)
