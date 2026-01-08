@@ -367,7 +367,8 @@ sudo certbot renew --dry-run
     ```
 
 </details>
-# Nextjs
+
+## Nextjs
 
 1. CI : 로컬(next 빌드 →압축 → ec2로 전달)
     <details>
