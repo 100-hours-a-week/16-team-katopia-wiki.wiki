@@ -21,7 +21,7 @@
 
 사용자 정보를 저장하는 테이블입니다.
 
-카카오 소셜로그인을 통해 가입한 사용자의 **계정 식별 정보** 및 **신체 프로필 정보**를 저장합니다.
+카카오 소셜로그인을 통해 가입한 사용자의 계정 식별 정보 및 신체 프로필 정보를 저장합니다.
 
 `members` 테이블은 게시글, 댓글, 투표, 알림 등 대부분의 도메인에서 `members.id`를 FK로 참조하는 서비스 전반의 기준 엔티티(Aggregate Root)입니다.
 
@@ -31,8 +31,8 @@
 | --- | --- | --- |
 | 식별/비식별 관계 | 비식별 관계 | 하위 엔티티(posts, comments, votes 등)는 독립적인 생명주기를 가지며, 사용자 삭제 시에도 데이터 보존이 필요 |
 | 식별키 | 대리키(id) | 이메일/소셜 ID는 변경 가능성이 있으므로 영구 식별자로 부적합 |
-| JPA 대리키 | Y | 엔티티 그래프 전반에서 참조되며, 변경 가능한 도메인 키를 식별자로 사용하는 것은 위험 |
-| 연관관계 | 1:N (members → posts/comments/votes/notifications 등) | 1명의 사용자는 여러 콘텐츠와 상호작용을 생성 |
+| JPA 대리키 | Y | 엔티티 그래프 전반에서 참조되며, 변경 가능한 도메인 키를 식별자로 사용하는 것은 부적절 |
+| 연관관계 | members(1) : posts/comments/votes/notifications 등 (N) | 1명의 사용자는 여러 콘텐츠와 상호작용을 생성 |
 
 ## 2. 기능적 역할
 
@@ -45,18 +45,18 @@
 
 | No | 컬럼 | 타입 | 제약 | 설명 | 설계 근거 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | id | BIGINT | pk | 사용자 식별자 | 대체키로 조인/인덱싱 안정성 확보. 도메인 값 변경과 무관 |
+| 1 | id | BIGINT | pk | 사용자 식별자 | 대리키로 조인/인덱싱 안정성 확보. 도메인 값 변경과 무관 |
 | 2 | email | VARCHAR(320) | unique, nn | 카카오 계정 이메일 | RFC 기준 최대 길이. 연락/표시 목적의 보조 식별자로 사용 |
 | 3 | nickname | VARCHAR(20) | unique, nn | 닉네임 | 탈퇴 시 `deleted_{id}`로 치환하여 UNIQUE 유지 + 재사용 허용 |
-| 4 | oauth2_user_id | BIGINT | unique, nn | 카카오 사용자 고유 ID | 로그인 식별 기준. 이메일 변경/미제공 리스크 회피 |
-| 5 | profile_image_url | VARCHAR(1024) |  | 프로필 이미지 URL | S3 키 최대 길이 대응. 탈퇴 시 기본 이미지로 치환 |
+| 4 | oauth2_user_id | BIGINT | unique, nn | 소셜로그인 사용자 고유 ID | 로그인 식별 기준. 이메일 변경/미제공 리스크 회피 |
+| 5 | profile_image_url | VARCHAR(1024) |  | 프로필 이미지 URL | AWS S3 키 최대 길이. 탈퇴 시 기본 이미지로 치환 |
 | 6 | gender | ENUM('M', 'F') |  | 성별 | 허용값 제한으로 정합성 확보 |
 | 7 | height_cm | SMALLINT |  | 키(cm) | TINYINT 경계값 리스크 회피 |
 | 8 | weight_kg | SMALLINT |  | 몸무게(kg) | 키와 동일한 근거 |
 | 9 | enable_realtime_notification | BOOLEAN |  | 실시간 알림 동의 | 알림 생성 시 즉시 참조가 필요하므로 members에 포함 |
 | 10 | created_at | DATETIME | nn | 생성일 | 감사/통계/약관 대응 |
 | 11 | updated_at | DATETIME | nn | 수정일 | 프로필 변경 추적, 캐시 무효화/동기화 근거 |
-| 12 | deleted_at | DATETIME |  | 탈퇴일 | 소프트 삭제 + 익명화 전략 |
+| 12 | deleted_at | DATETIME |  | 탈퇴일 | 소프트 삭제 + 익명화 |
 | 13 | terms_agreed_at | DATETIME |  | 약관 동의일 | 법적/감사 대응 |
 | 14 | status | ENUM(’PENDING’, ‘ACTIVE’, ‘WITHDRAWN’) | nn | 가입 상태 | 가입 흐름(PENDING→ACTIVE→WITHDRAWN) 명확화 |
 
@@ -65,7 +65,7 @@
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
 | `uk_members_oauth2_user_id (oauth2_user_id)` | 소셜 로그인 시 가장 빈번한 사용자 조회 경로 |
-| `uk_members_nickname (nickname)` | 닉네임 중복 검증 + 프로필 검색 대비 |
+| `uk_members_nickname (nickname, deleted_at)` | 닉네임 중복 검증, 닉네임 검색 최적화 |
 | `idx_members_deleted_at (deleted_at)` | (선택) 소프트 삭제 환경에서 `IS NULL` 필터가 반복될 경우 성능 보조 |
 | `idx_members_notification_target (enable_realtime_notification, deleted_at, id)` | 알림 대상 검증 최적화 |
 
@@ -76,7 +76,6 @@
 | 멀티 소셜로그인 확장 | `member_social_accounts(member_id, provider, provider_user_id)` 테이블로 정규화 |
 | 프로필 속성 확장 및 비공개 기능 추가 | 조회 빈도에 따라 부분 정규화 또는 필드 추가/유지 |
 | 알림 설정 확장 | 현재는 실시간 알림 여부(`enable_realtime_notification`)만 존재하지만, 스타일 별 수신 동의나 야간 수신 동의 등이 추가될 경우 정규화를 통해 확장 가능 |
-
 
   </div>
 </details>
