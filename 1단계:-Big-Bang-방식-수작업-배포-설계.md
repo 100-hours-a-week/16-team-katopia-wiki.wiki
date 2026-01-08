@@ -168,6 +168,9 @@ https://www.srgresearch.com/articles/cloud-market-share-trends-big-three-togethe
 
 AWS의 경우 ALB와 S3, CloudFront가 독립되어 있어 조합이 자유롭지만 익숙하지 않을 경우 연결이 어려울 수 있다는 단점이 있습니다. 이와 반대로 GCP의 Cloud CDN은 설정에서 체크하는 형식으로 사용할 수 있기에 적용하기 쉽다는 장점이 있습니다. 또한 Azure의 Front Door는 CDN과 글로벌 L7 라우팅을 통합할 수 있어 한번에 적용하기 편하다는 장점이 있습니다.
 
+### 결론
+팀원들의 기술 스펙과 서버 운영비 그리고 앞으로의 확장성(eks, s3, cdn, alb 등등)을 고려했을 때 가장 익숙한 aws가 적합하다고 생각합니다. 
+
 # 수작업 배포 아키텍처 다이어그램
 <img width="1166" height="572" alt="빅뱅배포 drawio (1)" src="https://github.com/user-attachments/assets/efb2bd2c-cd7a-45ea-b8b0-4f272a10e086" />
 
