@@ -106,7 +106,7 @@ https://www.srgresearch.com/articles/cloud-market-share-trends-big-three-togethe
 - 가격
 - 확장성
 
-### 1.인스턴스를 띄우는 방법
+### 1. 인스턴스를 띄우는 방법
 
 우선 인스턴스를 띄우기 위해선 아래 4가지 조건이 필요합니다. 
 
@@ -126,7 +126,7 @@ https://www.srgresearch.com/articles/cloud-market-share-trends-big-three-togethe
 
 3가지 플랫폼 모두 콘솔에서 구성이 가능하였으며 이름은 조금씩 다르지만 구성은 같기 때문에 플랫폼 별 큰 차이가 없었습니다. 
 
-### 2.가격
+### 2. 가격
 
 2vCPU, 4GiB ram의 인스턴스를 한 달간 5GiB의 디스크, 하나의 공인 IP 그리고 월간 200GB의 네트워크 전송이 있다고 가정하고 계산했습니다. 
 
@@ -154,7 +154,7 @@ https://www.srgresearch.com/articles/cloud-market-share-trends-big-three-togethe
 
 에상 비용으로는 AWS가 가장 저렴하고 이후 Azure와 GCP 순으로 예상됩니다.
 
-### 3.확장성
+### 3. 확장성
 
 이후 서비스가 커질경우 요구사항이 늘어나기 때문에 이 또한 플랫폼 선정 기준에 추가하였습니다. 비교 서비스로는 ALB와 정적 파일 저장소, CDN을 선정하였습니다. 
 
