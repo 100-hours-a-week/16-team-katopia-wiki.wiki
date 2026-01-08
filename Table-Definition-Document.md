@@ -304,7 +304,6 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
   <summary>member_follows</summary>
   <div markdown="1">
 
-
 ## 1. 테이블 설명
 
 사용자(member) 간 팔로우 관계를 저장하는 관계 테이블입니다.
@@ -336,16 +335,13 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 | 2 | follower_id | BIGINT | fk, nn | 팔로우 행위자 | 행위자 기준 |
 | 3 | followed_id | BIGINT | fk, nn | 팔로우 대상자 | 대상자 기준 |
 | 4 | created_at | DATETIME | nn | 팔로우 시작일 | [요구사항] 날짜 저장 + 정렬/알림 표시 |
-| 5 | status | ENUM(’UNFOLLOWED’) | nn | 팔로우 취소 | 확장성(차단 기능 추가)을 고려해 언팔을 상태로 표현함, 소프트 삭제 |
 
 ## 4. 인덱스 정의 및 근거
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_follower_followed_status (follower_id, followed_id, status)` | 팔로잉 여부 조회 최적화, 중복 팔로우 방지 |
-| `idx_followed_follower_status (followed_id, follower_id, status)` | 팔로워 여부 조회 최적화 |
-| `idx_follower_status (follower_id, status)` | 팔로잉 목록 조회 최적화 |
-| `idx_followed_status (followed_id, status)` | 팔로워 목록 조회 최적화 |
+| `idx_follower_followed_status (follower_id, followed_id)` | 팔로잉 여부 조회 최적화, 중복 팔로우 방지 |
+| `idx_followed_status (followed_id)` | 팔로워 목록 조회 최적화, 나를 팔로우한 사용자에게 신규 게시글 알림, 나를 팔로우하면 나에게 알림 |
 
 ## 5. 향후 확장성 고려
 
@@ -354,7 +350,6 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 | 차단/블랙리스트 | 조회 및 정책을 고려해 별도 테이블로 분리 또는 상태 필드 추가 |
 | 비공개 계정 + 팔로우 요청(인스타 핵심) | 조회 및 정책을 고려해 별도 테이블로 분리 또는 상태 필드 추가 |
 | 맞팔 전용 조회 최적화 | 인덱스 추가 |
-
 
   </div>
 </details>
