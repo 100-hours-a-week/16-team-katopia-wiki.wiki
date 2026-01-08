@@ -268,65 +268,113 @@ sudo certbot renew --dry-run
 
 로컬 빌드 → 빌드 결과물 ec2 전달 → ec2에서 배포
 
-이후 기존에 구동되는 서버 프로세스를 내려야하기 때문에 프로세스의 PID와 이를 죽일 수 있는 명령어까지 정리해두었습니다. 
-
-아래와 같이 일반적으로 이해할 수 있게 명령어를 만들었고
-
-```bash
-cd <LOCAL_WORKDIR>
-```
-
-직접 붙여넣기만 하면 적용 가능한 형태로도 정리해두었습니다. 
-
-```bash
-cd /Users/haseonghun/Desktop
-```
+로컬과 ec2 별도로 스크립트를 작성하여 CI/CD를 스크립트 명령어 한줄로 실행하게 만들었습니다.
 
 ## Spring
 
+## 
 
-1. local 빌드
-    
-    ```bash
-    # 전체 빌드 - 테스트 포함
-    ./gradlew clean build 
-    
-    # 실행 가능한 스프링 부트 jar
-    ./gradlew clean bootJar 
-    ```
-    
+1. CI : 로컬(spring 빌드 → ec2로 전달)
 
-1. 빌드 결과물 ec2 전달
+<details>
+<summary>펼치기</summary>
     
+    ```yaml
+    set -euo pipefail
     
-    ```bash
-    scp -i <PEM_KEY_PATH> <LOCAL_JAR_GLOB> <EC2_USER>@<EC2_HOST>:<REMOTE_DIR>
+    PROJECT_DIR="/Users/haseonghun/Desktop/bigbang_spring"
+    PEM="/Users/haseonghun/Desktop/community.pem"
+    REMOTE_USER="ec2-user"
+    REMOTE_HOST="ktb-rian.com"
+    REMOTE_DIR="/home/ec2-user/spring"
+    
+    echo "1) cd: $PROJECT_DIR"
+    cd "$PROJECT_DIR"
+    
+    echo "2) build: ./gradlew clean build"
+    ./gradlew clean build
+    
+    echo "3) scp jar -> $REMOTE_USER@$REMOTE_HOST:$REMOTE_DIR"
+    scp -i "$PEM" build/libs/*.jar "${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_DIR}"
+    
+    echo "✅ done"
+    
     ```
     
-    예시
+    실행
     
-    ```bash
-      scp -i /Users/haseonghun/Desktop/community.pem build/libs/*.jar ec2-user@ktb-rian.com:/home/ec2-user/spring
+    ```yaml
+    /Users/haseonghun/Desktop/script/ci_spring.sh
+    ```
+</details>
+    
+2. CD : ec2(기존 프로세스 내리기 → 새로 작성된 .jar 파일 배포)
+    
+    ```yaml
+    set -euo pipefail
+    
+    PORT=8080
+    APP_DIR="/home/ec2-user/spring"
+    JAR_NAME="bigbang_spring-0.0.1-SNAPSHOT.jar"
+    LOG_FILE="spring.log"
+    PID_FILE="spring.pid"
+    
+    echo "== 1) Find PID listening on :${PORT} =="
+    
+    # ss 출력에서 pid=XXXX 뽑기 (없으면 빈 값)
+    PID="$(sudo ss -ltnp 2>/dev/null | grep ":${PORT} " | sed -n 's/.*pid=\([0-9]\+\).*/\1/p' | head -n 1 || true)"
+    
+    if [[ -n "${PID}" ]]; then
+      echo "Found PID: ${PID} (killing...)"
+    
+      # 2) graceful stop
+      sudo kill "${PID}" || true
+    
+      # 종료 대기 (최대 20초)
+      for i in {1..20}; do
+        if sudo kill -0 "${PID}" 2>/dev/null; then
+          sleep 1
+        else
+          echo "Process stopped."
+          break
+        fi
+      done
+    
+      # 아직 살아있으면 강제 종료
+      if sudo kill -0 "${PID}" 2>/dev/null; then
+        echo "Still running -> force kill -9"
+        sudo kill -9 "${PID}" || true
+      fi
+    else
+      echo "No process is listening on :${PORT} (skip kill)"
+    fi
+    
+    echo "== 3) cd to app dir: ${APP_DIR} =="
+    cd "${APP_DIR}"
+    
+    echo "== 4) Start new server (nohup) =="
+    if [[ ! -f "${JAR_NAME}" ]]; then
+      echo "ERROR: JAR not found: ${APP_DIR}/${JAR_NAME}"
+      echo "Current files:"
+      ls -al
+      exit 1
+    fi
+    
+    # 기존 로그는 유지하고 싶으면 아래 rm 줄 주석 처리하면 됨
+    # rm -f "${LOG_FILE}"
+    
+    nohup java -jar "${JAR_NAME}" > "${LOG_FILE}" 2>&1 &
+    NEW_PID=$!
+    echo "${NEW_PID}" > "${PID_FILE}"
+    
+    echo "✅ Started. PID=${NEW_PID}"
+    echo "LOG: tail -f ${APP_DIR}/${LOG_FILE}"
     ```
     
-
-1. ec2에서 배포
-    
-    ```bash
-    java -jar <APP_JAR_NAME>.jar
+    실행
+    ```yaml
+    /home/ec2-user/restart_spring.sh
     ```
-    
-    예시 (.jar 안에 application-secret.yml 포함)
-    
-    ```bash
-    cd /home/ec2-user/spring
-    
-    java -jar bigbang_spring-0.0.1-SNAPSHOT.jar
-    
-    #백그라운드 서버 구동
-    nohup java -jar bigbang_spring-0.0.1-SNAPSHOT.jar > spring.log 2>&1 &
-    ```
-    
 
 # Nextjs
 
