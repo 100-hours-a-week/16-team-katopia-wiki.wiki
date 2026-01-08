@@ -94,6 +94,80 @@ https://www.srgresearch.com/articles/cloud-market-share-trends-big-three-togethe
 </ol>
 <hr>
 
+# AWS, GCP, Azure 비교
+
+# Cloud 요구사항
+
+현재 저희는 한 대의 인스턴스를 사용해 Nginx, Spring, Nextjs,, Mysql을 띄워 서비스를 배포할 계획입니다. 우선 인스턴스를 한 대 띄울 수 있다고 가정하면 세부 서버들은 인스턴스에 접속해 진행하므로 플랫폼에 따라 큰 차이가 없다고 판단했습니다. 
+
+따라서 아래와 같은 기준으로 비교분석 후 클라우드 플랫폼(AWS, GCP, Azure)을 선정하였습니다.
+
+- 인스턴스를 띄우는 방법
+- 가격
+- 확장성
+
+## 인스턴스를 띄우는 방법
+
+우선 인스턴스를 띄우기 위해선 아래 4가지 조건이 필요합니다. 
+
+1. 인스턴스 스펙 선택
+2. OS 선택
+3. 보안그룹 선택
+4. 키페어 선택
+
+따라서 위 4가지 조건으로 각 플랫폼을 비교하였습니다. 
+
+|  | AWS | GCP | Azure |
+| --- | --- | --- | --- |
+| 인스턴스 스펙 선택 | **Instance type** 섹션 → t3.small 같은 타입 선택 | **Machine configuration** → machine type 선택 | **Basics 탭 → Instance details**에서 **Size** 선택 |
+| OS 선택 | 생성 마법사에서 AMI 선택 | **OS and storage** → **Change** → Public images에서 Ubuntu 등 선택 | **Basics 탭 → Instance details**에서 **Image**(예: Ubuntu Server 22.04 LTS) 선택 |
+| 보안그룹 선택 | **Network settings** 섹션 펼치기 → (보통 “Edit”/편집) | Create instance 화면에서 **Networking** 섹션 → 방화벽/네트워크 관련 설정 | **Basics 탭 → Inbound port rules**에서 **SSH(22), HTTP(80)** 등 선택 |
+| 키페어 선택 | **Key pair (login)** 섹션 → **기존 키페어 선택** 또는 **Create new key pair** | **GCP가 SSH 키를 대신 생성/관리**해줘서 “키페어 선택”이 필수는 아님 | Basics 탭 → Administrator account |
+
+3가지 플랫폼 모두 콘솔에서 구성이 가능하였으며 이름은 조금씩 다르지만 구성은 같기 때문에 플랫폼 별 큰 차이가 없었습니다. 
+
+## 가격
+
+2vCPU, 4GiB ram의 인스턴스를 한 달간 5GiB의 디스크, 하나의 공인 IP 그리고 월간 200GB의 네트워크 전송이 있다고 가정하고 계산했습니다. 
+
+(위 수치들은 저희 앞서 계산한 MAU, DAU, RPS를 기반으로 가정하였습니다.)
+
+각 플랫폼 별 비용
+
+|  | AWS | GCP | Azure |
+| --- | --- | --- | --- |
+| 인스턴스 비용 | **$0.052/hr**  | **$0.043/hr** | **$0.052/hr**  |
+| 디스크 | gp3 **$0.096/GB-month** | pd-balanced $0.10/GiB-month | **hr** (≈ **$0.10/GiB-month**)**크기(티어) 기준** + **시간당 과금** |
+| 네트워크 | **월 100GB 무료**(DTO) + 이후 지역별 과금 | (Premium Tier) **~$0.19/GiB
+(0 ~ 1TiB)** | Zone 1 기준 0~10TB $0.087/GB |
+| 공인 IPv4 | $0.005/hr | $0.005/hr | $0.004/hr |
+
+아래는 위 표를 이용해 저희 서비스의 한 달 간 예상 운영 비용을 계산한 표입니다. 
+
+|  | AWS (EC2 + EBS) | GCP (Compute Engine + PD) | Azure (VM + Managed Disk) |
+| --- | --- | --- | --- |
+| 인스턴스(730h) | 0.052/h × 730 = **37.96** | 0.043/h × 730 = **31.39** | 0.052/h × 730 = **37.96** |
+| SSD 디스크 | gp3 **0.091/GB-month** × 5GB = **0.46** | pd-ssd **0.221/GB-month**, **최소 10GB** → 0.221×10= **2.21** | 5GB면 E2(8GiB)로 잡아 **0.90/월** |
+| 네트워크 | **100GB free** 가정 + 나머지 100GB × 0.09 = **9.00** | **$0.14/GiB**로 계산 → 186.26GiB × 0.14 = **26.08** | **첫 100GB 무료**, 다음 100GB × **0.11/GB** = **11.00** |
+| 공인 IPv4(730h) | 0.005/h × 730 = **3.65** | 0.005/h × 730 = **3.65** | 0.004/h × 730 = **2.92** |
+| 합계 | 51.07 USD /월 | 63.33 USD /월 | 52.78 USD /월 |
+
+에상 비용으로는 AWS가 가장 저렴하고 이후 Azure와 GCP 순으로 예상됩니다.
+
+## 확장성
+
+이후 서비스가 커질경우 요구사항이 늘어나기 때문에 이 또한 플랫폼 선정 기준에 추가하였습니다. 비교 서비스로는 ALB와 정적 파일 저장소, CDN을 선정하였습니다. 
+
+(이후 추가적인 k8s나 ASG, IAM과 같은 권한 서비스도 필요할 수 있지만 현재로서 필수적이지 않다고 판단하여 비교하지 않았습니다.)
+
+|  | AWS | GCP | Azure |
+| --- | --- | --- | --- |
+| ALB | Application Load Balancer (ALB) | External Application Load Balancer(HTTP(S) Load Balancer) | **Application Gateway**(리전 단) + (글로벌/엣지까지 포함하려면) **Azure Front Door** |
+| 정적 파일 저장소 | S3 | Cloud Storage | Blob Storage / Storage Account(Static website 포함) |
+| CDN | CloudFront | Cloud CDN | Azure Front Door |
+
+AWS의 경우 ALB와 S3, CloudFront가 독립되어 있어 조합이 자유롭지만 익숙하지 않을 경우 연결이 어려울 수 있다는 단점이 있습니다. 이와 반대로 GCP의 Cloud CDN은 설정에서 체크하는 형식으로 사용할 수 있기에 적용하기 쉽다는 장점이 있습니다. 또한 Azure의 Front Door는 CDN과 글로벌 L7 라우팅을 통합할 수 있어 한번에 적용하기 편하다는 장점이 있습니다.
+
 # 수작업 배포 아키텍처 다이어그램
 <img width="1166" height="572" alt="빅뱅배포 drawio (1)" src="https://github.com/user-attachments/assets/efb2bd2c-cd7a-45ea-b8b0-4f272a10e086" />
 
