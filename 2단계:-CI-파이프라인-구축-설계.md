@@ -171,6 +171,8 @@ Runner만 실행 머신으로 따로 있고 나머지(컨트롤 플레인, 캐�
 4. 산출물 ec2에 저장
 
 ### Spring CI 스크립트
+<details>
+<summary>펼치기</summary>
 
 ```yaml
 name: spring-ci
@@ -219,8 +221,8 @@ jobs:
             build/libs/*.jar \
             ec2-user@ktb-rian.com:/home/ec2-user/spring/
 ```
-
-### B. 백엔드 (Spring Boot) 파이프라인
+</details>
+### 백엔드 (Spring Boot) 파이프라인
 
 1. **환경 구성 (Setup Environment)**:
     - `actions/setup-java`를 사용하여 `Amazon Corretto 21` 환경 구축.
@@ -242,6 +244,8 @@ jobs:
 
 ### Next CI 스크립트
 
+<details>
+<summary>펼치기</summary>
 ```yaml
 name: next-ci
 
@@ -302,7 +306,7 @@ jobs:
             ec2-user@ktb-rian.com:/home/ec2-user/nextjs.tgz
 
 ```
-
+</details>
 ### 프론트엔드 (Next.js) 파이프라인
 
 1. **환경 구성 (Setup Environment)**:
