@@ -246,6 +246,7 @@ jobs:
 
 <details>
 <summary>펼치기</summary>
+
 ```yaml
 name: next-ci
 
