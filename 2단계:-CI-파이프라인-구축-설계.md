@@ -222,6 +222,7 @@ jobs:
             ec2-user@ktb-rian.com:/home/ec2-user/spring/
 ```
 </details>
+
 ### 백엔드 (Spring Boot) 파이프라인
 
 1. **환경 구성 (Setup Environment)**:
