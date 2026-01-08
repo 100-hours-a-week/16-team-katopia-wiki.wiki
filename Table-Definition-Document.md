@@ -1053,7 +1053,7 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_notifications_recipient_read_created (recipient_id, read_at, created_at)` | 내 알림함에서 안읽은 알림 최신순 조회 최적화 |
+| `idx_notifications_recipient_read_created (recipient_id, created_at, read_at)` | 내 알림함에서 안읽은 알림 최신순 조회 최적화, 읽은 알림도 보게 할 수 있도록 `read_at`을 후순위로 배치 |
 
 ## 5. 향후 확장성 고려
 
