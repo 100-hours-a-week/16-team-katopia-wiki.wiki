@@ -97,8 +97,8 @@ Runner만 실행 머신으로 따로 있고 나머지(컨트롤 플레인, 캐�
 1. 사전에 정의해 둔 코드 규칙을 토대로 코드 분석
     
     - FE 코드 규칙
-    <details>
-    <summary>펼치기</summary>
+        <details>
+        <summary>펼치기</summary>
         
         ### FE 코드 컨벤션 (Prettier & ESLint)
         
