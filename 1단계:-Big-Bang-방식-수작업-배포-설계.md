@@ -300,15 +300,19 @@ sudo certbot renew --dry-run
     echo "✅ done"
     
     ```
+</details>
     
     실행
     
     ```yaml
     /Users/haseonghun/Desktop/script/ci_spring.sh
     ```
-</details>
+
     
 2. CD : ec2(기존 프로세스 내리기 → 새로 작성된 .jar 파일 배포)
+
+<details>
+<summary>펼치기</summary>
     
     ```yaml
     set -euo pipefail
@@ -370,6 +374,7 @@ sudo certbot renew --dry-run
     echo "✅ Started. PID=${NEW_PID}"
     echo "LOG: tail -f ${APP_DIR}/${LOG_FILE}"
     ```
+</details>
     
     실행
     ```yaml
