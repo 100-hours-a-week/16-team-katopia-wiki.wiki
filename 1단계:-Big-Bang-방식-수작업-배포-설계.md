@@ -276,8 +276,8 @@ sudo certbot renew --dry-run
 
 1. CI : 로컬(spring 빌드 → ec2로 전달)
 
-<details>
-<summary>펼치기</summary>
+    <details>
+    <summary>펼치기</summary>
     
     ```yaml
     set -euo pipefail
@@ -300,19 +300,12 @@ sudo certbot renew --dry-run
     echo "✅ done"
     
     ```
-
-    
-    실행
-    
-    ```yaml
-    /Users/haseonghun/Desktop/script/ci_spring.sh
-    ```
 </details>
     
 2. CD : ec2(기존 프로세스 내리기 → 새로 작성된 .jar 파일 배포)
 
-<details>
-<summary>펼치기</summary>
+    <details>
+    <summary>펼치기</summary>
     
     ```yaml
     set -euo pipefail
@@ -375,11 +368,6 @@ sudo certbot renew --dry-run
     echo "LOG: tail -f ${APP_DIR}/${LOG_FILE}"
     ```
 
-    
-    실행
-    ```yaml
-    /home/ec2-user/restart_spring.sh
-    ```
 </details>
 # Nextjs
 
