@@ -138,14 +138,6 @@ https://www.srgresearch.com/articles/cloud-market-share-trends-big-three-togethe
 | --- | --- | --- | --- |
 | 인스턴스 비용 | **$0.052/hr**  | **$0.043/hr** | **$0.052/hr**  |
 | 디스크 | gp3 **$0.096/GB-month** | pd-balanced $0.10/GiB-month | **hr** (≈ **$0.10/GiB-month**)**크기(티어) 기준** + **시간당 과금** |
-| 네트워크 | **월 100GB 무료**(DTO) + 이후 지역별 과금 | (Premium Tier) **~$0.19/GiB
-(0 ~ 1TiB)** | Zone 1 기준 0~10TB $0.087/GB |
-| 공인 IPv4 | $0.005/hr | $0.005/hr | $0.004/hr |
-
-|  | AWS | GCP | Azure |
-| --- | --- | --- | --- |
-| 인스턴스 비용 | **$0.052/hr**  | **$0.043/hr** | **$0.052/hr**  |
-| 디스크 | gp3 **$0.096/GB-month** | pd-balanced $0.10/GiB-month | **hr** (≈ **$0.10/GiB-month**)**크기(티어) 기준** + **시간당 과금** |
 | 네트워크 | **월 100GB 무료**(DTO) + 이후 지역별 과금 | (Premium Tier) **~$0.19/GiB(0 ~ 1TiB)** | Zone 1 기준 0~10TB $0.087/GB |
 | 공인 IPv4 | $0.005/hr | $0.005/hr | $0.004/hr |
 
