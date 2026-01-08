@@ -4,10 +4,18 @@
 
 ---
 
+
+
+
+
+
+
+
+<!------------members------------>
+
 <details>
   <summary>members</summary>
   <div markdown="1">
-
 
 ## 1. 테이블 설명
 
@@ -77,6 +85,11 @@
 
 
 
+
+
+
+
+
 <!------------profile------------>
 
 <details>
@@ -131,6 +144,11 @@
 </details>
 
 ---
+
+
+
+
+
 
 
 
@@ -192,10 +210,20 @@ Access Token은 서버에 저장하지 않고 서명/만료 검증으로 처리�
   </div>
 </details>
 
+---
+
+
+
+
+
+
+
+
+<!------------member_styles------------>
+
 <details>
   <summary>member_styles</summary>
   <div markdown="1">
-
 
 ## 1. 테이블 설명
 
@@ -203,16 +231,15 @@ Access Token은 서버에 저장하지 않고 서명/만료 검증으로 처리�
 
 스타일은 고정된 Enum(`STYLE_TYPE`) 값만 허용하며, 1명의 사용자는 최대 2개까지 선택할 수 있습니다(개수 제한은 비즈니스 규칙)
 
-ERD 관점에서 `member_styles`는 `members`에 종속되는 값(사용자이 없으면 존재 불가)이므로 식별 관계(Identifying)로 모델링할 수 있으며, 기본 설계는 `(member_id, style)` 복합 식별키를 사용합니다.
-
-다만, JPA에서는 복합키 매핑/동등성 구현/컬렉션 관리 비용이 커질 수 있어, 개발 생산성과 유지보수성을 위해 대리키를 추가하는 설계(id PK + (member_id, style) UNIQUE)도 실무적으로 권장됩니다
+ERD 관점에서 `member_styles`는 `members`에 종속되는 값(사용자가 없으면 존재 불가)이므로 식별 관계(Identifying)로 모델링할 수 있으며, 기본 설계는 `(member_id, style)` 복합 식별키를 사용합니다.
 
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
 | 식별/비식별 관계 | 식별 관계 | `member_styles`는 사용자에 종속되며, PK가 `member_id`를 포함(사용자 없이는 레코드 존재 불가) |
-| 식별키 | (member_id, style) | 관계 자체가 의미를 가지며, 동일 사용자의 동일 스타일 중복을 DB 레벨에서 원천 차단 |
-| JPA 대리키 | Y권장 | JPA에서의 복합키 매핑 구현난이도가 높으므로 대리키(id) 권장 |
-| 연관관계 | 1:N (members → member_styles) | 한 사용자은 여러 스타일을 가질 수 있음(단, 최대 2개는 서비스 정책) |
+| 식별키 | 대리키(id),
+복합 유니크 제약(member_id, style) | 관계 자체가 의미를 가지며, 동일 사용자의 동일 스타일 중복을 DB 레벨에서 원천 차단 |
+| JPA 대리키 | Y | JPA 개발 편의성을 고려해 대리키(id) 사용 |
+| 연관관계 | members(1) : member_styles(N) | 한 사용자은 여러 스타일을 가질 수 있음(단, 최대 2개는 서비스 정책) |
 
 선호 스타일 값은 다음과 같습니다.
 
@@ -241,14 +268,16 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
 | No | 컬럼 | 타입 | 제약 | 설명 | 설계 근거 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | member_id | BIGINT | pk, fk, nn | 사용자 ID | 조회 패턴이 사용자 기준(`WHERE member_id=?`)이므로 선두 키로 적합. FK로 관계 정합성 보장 |
-| 2 | style | STYLE_TYPE(ENUM) | pk, nn | 선호 스타일 | 고정된 도메인 값만 허용하여 데이터 정합성 확보. 문자열 자유 입력 대비 오류/오타 제거 |
+| 1 | id | BIGINT | pk, nn | 식별자 | JPA 개발 편의성을 고려해 대리키(id) 사용 |
+| 2 | member_id | BIGINT | fk, nn | 사용자 ID | 조회 패턴이 사용자 기준(`WHERE member_id=?`)이므로 선두 키로 적합. FK로 관계 정합성 보장 |
+| 3 | style | STYLE_TYPE(ENUM) | nn | 선호 스타일 | 고정된 도메인 값만 허용하여 데이터 정합성 확보. 문자열 자유 입력 대비 오류/오타 제거 |
 
 ## 4. 인덱스 정의 및 근거
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `pk_member_styls (member_id, style)` | (1) 동일 사용자의 동일 스타일 중복 저장 차단(정합성 핵심) (2) 대표 쿼리 `WHERE member_id=?`에서 PK 선두 컬럼으로 빠른 조회 가능 |
+| `uk_member_styls (member_id, style)` | (1) 동일 사용자의 동일 스타일 중복 저장 차단 (2) 대표 쿼리 `WHERE member_id=?`에서 PK 선두 컬럼으로 빠른 조회 가능 |
+| `idx_style_member (style, member_id)` | 스타일 기반의 추천 친구 조회 최적화 |
 
 ## 5. 향후 확장성 고려
 
@@ -258,9 +287,19 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 | 스타일 메타데이터 추가(표시명/아이콘/정렬/설명) | 정규화를 통해 확장 |
 | 추천/통계 고도화 | 사용자 활동 기반 점수(가중치)가 필요할 경우 정규화를 통해 확장 가능 |
 
-
   </div>
 </details>
+
+---
+
+
+
+
+
+
+
+
+<!------------refresh_tokens------------>
 
 <details>
   <summary>member_follows</summary>
@@ -320,6 +359,17 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
   </div>
 </details>
+
+---
+
+
+
+
+
+
+
+
+<!------------posts------------>
 
 <details>
   <summary>posts</summary>
