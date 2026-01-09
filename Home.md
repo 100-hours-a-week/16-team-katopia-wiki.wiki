@@ -20,7 +20,7 @@
     </td>
     <td align="center">
       <img src="https://github.com/kkangssu.png" width="120" height="120" alt="kkangssu" /><br/>
-      <a href="https://github.com/kkangssu">@rogi-rogi</a>
+      <a href="https://github.com/kkangssu">@kkangssu</a>
     </td>
     <td align="center">
       <img src="https://github.com/Joody20.png" width="120" height="120" alt="Joody20" /><br/>
