@@ -529,7 +529,7 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `uk_tags_name (name)` | 태그 생성/검색 시 빠른 조회 + 중복 방지 |
+| `idx_tags_name (name)` | 태그 생성/검색 시 빠른 조회 + 중복 방지 |
 
 ## 5. 향후 확장성 고려
 
@@ -595,7 +595,7 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `uk_post_images_order (post_id, sort_order)` | 중복 순서 저장 방지, 대표 이미지(sort_order = 1) 조회 최적화 |
+| `idx_post_images_order (post_id, sort_order)` | 중복 순서 저장 방지, 대표 이미지(sort_order = 1) 조회 최적화 |
 
 ## 5. 향후 확장성 고려
 
