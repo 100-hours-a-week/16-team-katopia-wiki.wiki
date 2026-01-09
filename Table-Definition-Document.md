@@ -977,7 +977,7 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `pk_vote_participations (vote_id, member_id)` | 동일 투표 중복 참여 방지 |
+| `idx_vote_participations (vote_id, member_id)` | 동일 투표 중복 참여 방지 |
 
 ## 5. 향후 확장성 고려
 
