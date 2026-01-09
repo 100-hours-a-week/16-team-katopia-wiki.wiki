@@ -660,7 +660,7 @@ JPA 개발 편의성을 고려해 대리키(id) 사용해 비식별 관계로 �
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `pk_post_likes (member_id, post_id)` | 중복 좋아요 차단 및 조회 최적화 |
+| `idx_post_likes (member_id, post_id)` | 중복 좋아요 차단 및 조회 최적화 |
 
 ## 5. 향후 확장성 고려
 
