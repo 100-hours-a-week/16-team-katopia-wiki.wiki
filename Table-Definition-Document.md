@@ -1033,7 +1033,7 @@ actor 닉네임/프로필은 알림 목록에 항상 노출되므로, 목록 조
 | --- | --- | --- | --- | --- | --- |
 | 1 | id | BIGINT | pk, nn | 알림 식별자 | 페이지네이션/읽음 처리 |
 | 2 | recipient_id | BIGINT | fk, nn | 수신자 | 사용자별 알림함 조회 |
-| 3 | notification_type | ENUM('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'CLOSED_VOTE') | nn | 알림 타입 | 고정 도메인 값으로 정합성 |
+| 3 | notification_type | ENUM('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'CLOSED_VOTE') | nn | 알림 유형 | 고정 도메인 값으로 정합성 |
 | 4 | actor_id | BIGINT | fk | 행위자 | 알림 이벤트 주체, 시스템 이벤트는 NULL 허용 |
 | 5 | actor_nickname_snapshot | VARCHAR(20) | nn | actor 닉네임 스냅샷 | 목록에서 항상 표시 |
 | 6 | actor_profile_image_snapshot | VARCHAR(1024) |  | actor 프로필 이미지 스냅샷 | 목록에서 항상 표시 |
