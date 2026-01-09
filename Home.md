@@ -1,15 +1,6 @@
 
 ## 👩🏻‍💻👨🏻‍💻 16조 팀원 소개
 
-| 이름 (ID) | 역할 |
-|---|---|
-| jayoon.yoon | 팀장 · 클라우드 |
-| rian.ha | 클라우드 |
-| jina.kang | 클라우드 |
-| joody.joo | 풀스택 FE |
-| ethan.kim | 풀스택 BE |
-
-
 <table>
   <tr>
     <th>Cloud(TL)</th>
