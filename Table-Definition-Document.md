@@ -1046,8 +1046,6 @@ actor 닉네임/프로필은 알림 목록에 항상 노출되므로, 목록 조
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
 | `idx_notifications_recipient_read_created (recipient_id, read_at, created_at)` | 알림함 조회: 수신자 + 안읽음 우선 + 최신순 |
-| `idx_notifications_recipient_created (recipient_id, created_at)`(선택) | 단순 최신순 페이징 최적화 |
-| `idx_notifications_created_at (created_at)`(선택) | 운영/아카이브/배치에서 기간 기준 처리 시 |
 
 ## 5. 향후 확장성 고려
 
