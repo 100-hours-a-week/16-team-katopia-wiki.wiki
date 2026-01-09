@@ -15,7 +15,7 @@
 <!------------members------------>
 
 <details>
-  <summary>members</summary>
+  <summary>1. members</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -92,7 +92,7 @@
 <!------------profile------------>
 
 <details>
-  <summary>profile</summary>
+  <summary>2. profile</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -154,7 +154,7 @@
 <!------------refresh_tokens------------>
 
 <details>
-  <summary>refresh_tokens</summary>
+  <summary>3. refresh_tokens</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -220,7 +220,7 @@ Access Token은 서버에 저장하지 않고 서명/만료 검증으로 처리�
 <!------------member_styles------------>
 
 <details>
-  <summary>member_styles</summary>
+  <summary>4. member_styles</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -298,7 +298,7 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 <!------------member_follows------------>
 
 <details>
-  <summary>member_follows</summary>
+  <summary>5. member_follows</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -363,7 +363,7 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 <!------------posts------------>
 
 <details>
-  <summary>posts</summary>
+  <summary>6. posts</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -427,7 +427,7 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 <!------------post_tags------------>
 
 <details>
-  <summary>post_tags</summary>
+  <summary>7. post_tags</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -492,7 +492,7 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 <!------------tags------------>
 
 <details>
-  <summary>tags</summary>
+  <summary>8. tags</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -555,7 +555,7 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 <!------------post_images------------>
 
 <details>
-  <summary>post_images</summary>
+  <summary>9. post_images</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -621,7 +621,7 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 <!------------post_likes------------>
 
 <details>
-  <summary>post_likes</summary>
+  <summary>10. post_likes</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -685,7 +685,7 @@ JPA 개발 편의성을 고려해 대리키(id) 사용해 비식별 관계로 �
 <!------------post_comments------------>
 
 <details>
-  <summary>post_comments</summary>
+  <summary>11. post_comments</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -752,7 +752,7 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 <!------------post_bookmarks------------>
 
 <details>
-  <summary>post_bookmarks</summary>
+  <summary>12. post_bookmarks</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -811,7 +811,7 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 <!------------votes------------>
 
 <details>
-  <summary>votes</summary>
+  <summary>13. votes</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -876,7 +876,7 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 <!------------vote_items------------>
 
 <details>
-  <summary>vote_items</summary>
+  <summary>14. vote_items</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -940,7 +940,7 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 <!------------vote_participations------------>
 
 <details>
-  <summary>vote_participations</summary>
+  <summary>15. vote_participations</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -1002,7 +1002,7 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 <!------------notifications------------>
 
 <details>
-  <summary>notifications</summary>
+  <summary>16. notifications</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
@@ -1073,7 +1073,7 @@ actor 닉네임/프로필은 알림 목록에 항상 노출되므로, 목록 조
 <!------------notification_targets------------>
 
 <details>
-  <summary>notification_targets</summary>
+  <summary>17. notification_targets</summary>
   <div markdown="1">
 
 ## 1. 테이블 설명
