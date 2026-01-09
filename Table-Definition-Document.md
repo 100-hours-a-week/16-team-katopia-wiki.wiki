@@ -402,9 +402,7 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_posts_author_created (author_id, created_at)` | 마이페이지에서 작성자별 게시글 최신순 조회, 홈에서 팔로우 게시글 최신순 조회 |
-| `idx_posts_created (created_at)` | 피드/탐색 화면에서 전체 게시글 최신순 정렬 |
-| `idx_posts_created_id (created_at, id)` | 태그로 게시글 검색시 최신순 정렬 |
+| `idx_posts_created_author (created_at, author_id)` | 마이페이지에서 작성자별 게시글 최신순 조회, 홈에서 팔로우 게시글 최신순 조회, 피드/탐색 화면에서 전체 게시글 최신순 정렬 |
 
 ## 5. 향후 확장성 고려
 
