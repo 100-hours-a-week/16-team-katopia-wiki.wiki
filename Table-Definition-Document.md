@@ -788,7 +788,7 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `pk_post_bookmarks (member_id, post_id)` | 중복 북마크 방지 및 조회 최적화 |
+| `idx_post_bookmarks (member_id, post_id)` | 중복 북마크 방지 및 조회 최적화 |
 
 ## 5. 향후 확장성 고려
 
