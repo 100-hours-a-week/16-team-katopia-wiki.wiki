@@ -845,14 +845,13 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 | 3 | title | VARCHAR(20) | nn | 제목 | [요구사항] 1~20자. DB 레벨에서 길이 제한을 줘 정책 위반 데이터 유입 차단 |
 | 4 | created_at | DATETIME | nn | 생성 시각 | 정렬 기준 + 만료 계산 기준(“작성 후 N시간”) |
 | 5 | expires_at | DATETIME | nn | 만료 시각 | “자동 종료” 대상 조회를 DB에서 빠르게 하기 위함 |
-| 6 | closed_at | DATETIME |  | 실제 종료 처리 시각 | 배치가 만료를 감지해 종료 처리한 시각을 기록(중복 종료 방지/감사/운영 추적) |
+| 6 | closed_at | DATETIME | nn | 종료 처리 시각 | 배치가 만료를 감지해 종료 처리한 시각을 기록(중복 종료 방지/감사/운영 추적) |
 
 ## 4. 인덱스 정의 및 근거
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_votes_author_created_at (author_id, created_at)` | 작성자별 내 투표 목록 최신순 정렬 및 조회 최적화 |
-| `idx_votes_closed_at (closed_at)` | 종료되지 않은(`closed_at IS NULL`) 투표 검색 용도 |
+| `idx_votes_created_at_closed_at_author_id (created_at, closed_at, author_id)` | 작성자별 내 투표 전체 목록 최신순 정렬 및 조회 최적화, 종료되지 않은 투표 중 오래된 투표 조회 |
 
 ## 5. 향후 확장성 고려
 
