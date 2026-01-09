@@ -1007,51 +1007,56 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 
 ## 1. 테이블 설명
 
-팔로우/게시글 좋아요/댓글/투표 종료 이벤트에 대한 **알림 레코드**를 저장하는 테이블입니다.
+팔로우/좋아요/댓글/투표 종료 등 이벤트 발생 사실을 수신자에게 전달하기 위한 알림 레코드를 저장하는 테이블입니다.
 
-알림은 이벤트 종류에 따라 참조 대상이 달라질 수 있으므로 알림 대상 테이블의 참조키 필드가 필요합니다.
+알림 대상(post/comment/vote)은 이벤트 타입에 따라 달라지고 확장될 수 있으므로, 대상 FK는 `notification_targets`로 분리하여 `notifications`는 알림 목록/읽음 처리/페이지네이션에 집중하도록 설계합니다.
+
+actor 닉네임/프로필은 알림 목록에 항상 노출되므로, 목록 조회 시 매번 `members` 조인을 수행하지 않도록 스냅샷 컬럼으로 저장합니다.
 
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
-| ERD 관계 성격 | 비식별 관계 | `notifications`는 사용자/게시글/댓글/투표의 “관계 자체가 곧 키”인 테이블이 아니라, **이벤트 로그성(독립 엔티티)** 데이터이므로 FK가 PK에 포함될 필요가 없습니다. |
-| 식별키 | 대리키(id) | 알림은 “한 사용자가 동일 이벤트를 여러 번 받는 상황(예: 좋아요 여러 번, 댓글 여러 개)”이 가능하고, 페이지네이션/읽음 처리/삭제 처리 등 개별 레코드 단위 관리가 필요합니다. 자연키로 안정적으로 유일성을 보장하기 어렵습니다. |
-| JPA 대리키 | Y | 알림은 독립 Aggregate로 취급하는 게 자연스럽고, 읽음 처리(`read_at` 업데이트), 삭제(소프트삭제/하드삭제 정책), 페이지네이션 등에서 단일 PK가 유지보수/성능 면에서 유리합니다. |
-| 연관관계 | members, post, post_comments들과 1:N | 알림은 “어떤 엔티티의 상태를 표현하기 위한 테이블”이 아니라, “이벤트 발생 사실을 사용자에게 전달하기 위한 기록”이므로, 연관 엔티티와 소유 관계를 맺지 않고 비식별 관계로 설계 |
+| ERD 관계 성격 | 비식별 관계 | 알림은 대상 엔티티의 종속 데이터가 아닌 이벤트 로그성 독립 엔티티이므로 FK가 PK에 포함될 필요 없음 |
+| 식별키 | 대리키(id) | 읽음 처리/삭제 처리/페이지네이션 등 레코드 단위 관리 필요, 자연키 안정성 부족 |
+| JPA 대리키 | Y | `read_at` 업데이트, 커서/offset 페이지네이션, 삭제 정책 등에서 단일 PK가 구현/유지보수에 유리 |
+| 연관관계 | members(수신자) 1:N, members(행위자) 1:N(옵션), notification_targets 1:1 | 수신자 기준 조회가 핵심이며, 대상 참조는 1:1로 분리해 스키마 확장성 확보 |
 
 ## 2. 기능적 역할
 
-- 사용자별 알림 센터 목록 제공(최신순, 안읽음 우선)
-- 알림 읽음 처리(배지/카운트 감소)
-- 알림 클릭 시 대상 리소스 이동을 위한 참조 제공(post/comment/vote)
-- 시스템 이벤트(투표 종료) 포함한 이벤트 통합 저장소 역할
+- 알림 센터 목록 제공(최신순, 안읽음 우선)
+- 읽음 처리 및 배지/카운트 계산
+- 알림 클릭 시 대상 리소스로 이동할 식별 정보 보유(target 참조)
+- actor 정보(닉네임/프로필) 표시를 위한 스냅샷 제공
 
 ## 3. 컬럼 정의
 
 | No | 컬럼 | 타입 | 제약 | 설명 | 설계 근거 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | id | BIGINT | pk, nn | 알림 식별자 | 페이지네이션/읽음 처리 |
-| 2 | recipient_id | BIGINT | fk, nn | 수신자 | 사용자별 알림함 조회 |
-| 3 | actor_id | BIGINT | fk | 행위자 | 팔로우/좋아요/댓글 이벤트의 주체. 시스템 이벤트(투표 종료)는 NULL 허용 |
-| 4 | post_id | BIGINT | fk | 관련 게시글 | POST_LIKED/POST_COMMENTED에서 이동 대상 |
-| 5 | comment_id | BIGINT | fk | 관련 댓글 | 댓글 알림에서 특정 댓글 강조/이동에 활용 |
-| 6 | vote_id | BIGINT | fk | 관련 투표 | VOTE_CLOSED에서 이동 대상 |
-| 7 | created_at | DATETIME | nn | 생성일 | 최신순 정렬 |
-| 8 | read_at | DATETIME |  | 읽음 시각 | 안읽음 필터(=NULL) |
+| 2 | member_id | BIGINT | fk, nn | 수신자 | 사용자별 알림함 조회 |
+| 3 | type | ENUM('FOLLOW', 'POST_LIKE', 'POST_COMMENT', 'CLOSED_VOTE') | nn | 알림 타입 | 고정 도메인 값으로 정합성 |
+| 4 | actor_id | BIGINT | fk | 행위자 | 알림 이벤트 주체, 시스템 이벤트는 NULL 허용 |
+| 5 | actor_nickname_snapshot | VARCHAR(20) | nn | actor 닉네임 스냅샷 | 목록에서 항상 표시 |
+| 6 | actor_profile_image_snapshot | VARCHAR(1024) |  | actor 프로필 이미지 스냅샷 | 목록에서 항상 표시 |
+| 7 | message | VARCHAR(255) | nn | 알림 문구 스냅샷 | 목록에서 항상 표시 |
+| 8 | created_at | DATETIME | nn | 생성일 | 최신순 정렬 |
+| 9 | read_at | DATETIME |  | 읽음 시각 | 안읽음 필터(=NULL) |
 
 ## 4. 인덱스 정의 및 근거
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_notifications_recipient_read_created (recipient_id, created_at, read_at)` | 내 알림함에서 안읽은 알림 최신순 조회 최적화, 읽은 알림도 보게 할 수 있도록 `read_at`을 후순위로 배치 |
+| `idx_notifications_recipient_read_created (recipient_id, read_at, created_at)` | 알림함 조회: 수신자 + 안읽음 우선 + 최신순 |
+| `idx_notifications_recipient_created (recipient_id, created_at)`(선택) | 단순 최신순 페이징 최적화 |
+| `idx_notifications_created_at (created_at)`(선택) | 운영/아카이브/배치에서 기간 기준 처리 시 |
 
 ## 5. 향후 확장성 고려
 
-| 확장 | 방안 |
+| 확장 요구 | 대응 방안 |
 | --- | --- |
-| 알림 묶음(aggregation) | 동일 대상(같은 post)에 대한 좋아요/댓글이 짧은 시간 내 다수 발생 시 알림 그룹 테이블 도입 |
-| 전송 채널 확장(푸시/SSE/WebSocket) | 전송 상태 필드 추가 |
-| 사용자별 알림 설정 세분화 | members의 단일 boolean에서 분리하여 `member_notification_settings`(type별 수신/야간 수신 등) 테이블로 정규화 |
-| 알림 유형 분류 | 상태 필드 추가 |
+| 타입 증가/대상 증가 | 대상은 `notification_targets`에만 확장 |
+| actor 표시 정책 변경(항상 최신) | 스냅샷 대신 조인 방식으로 전환하거나, 스냅샷 + “최신치 보정” 배치 가능 |
+| 대량 이벤트 알림 묶음 | aggregation 테이블/컬럼(집계 수, 대표 actor 등) 추가 |
+| 실시간 전송 상태 관리 | delivery_status/delivered_at/failure_reason 추가 또는 outbox 패턴 도입 |
 
   </div>
 </details>
