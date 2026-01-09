@@ -42,8 +42,6 @@
      - Next CI 스크립트
      - 프론트엔드 (Next.js) 파이프라인
 
-8. [CI 효과](#ci-효과)
-
 # CI란?
 
 - CI(Continuous Integration, 지속적 통합)는 개발자들이 코드 변경사항을 자주 브랜치에 통합하고,
@@ -554,5 +552,3 @@ jobs:
     - Artifacts에 리포트가 생성됩니다.    
 3. **빌드 및 패키징 (Build )**:
     - `npm run build` 실행 (Next.js 최적화 빌드 수행).
-
-# CI 효과
