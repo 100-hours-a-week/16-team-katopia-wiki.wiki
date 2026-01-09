@@ -168,23 +168,40 @@ Runner만 실행 머신으로 따로 있고 나머지(컨트롤 플레인, 캐�
 2. 컨트롤 플레인이 Runner에게 Job을 할당
 3. Runner는 실행 중에 필요하면 GitHub가 제공하는 서비스들(캐시/아티팩트/시크릿/토큰)과 통신하면서 작업을 수행
 
-## 4. 캐시 (Spring 빌드 기준)
+## 4. 캐시
 
-### Gradle Build Cache
+Spring과 Nextjs의 CI 속도를 높이기 위해선 캐싱이 필요합니다. 빌드 툴과 빌드 결과물을 지칭하는 세부적인 용어는 다르지만 큰 틀에서 보면 2가지 과정으로 나눌 수 있습니다. 
 
-- Gradle 태스크 출력물(컴파일 결과 등)을 재사용해서 빌드 시간이 줄어듬
-- 사용 : -build-cache
-- 레포 당 10GB 제한이 있어 용량에 주의해야 함
-
-### Gradle Configuration Cache
-
-- Gradle 설정 단계를 캐싱해 시간을 단축함
-- 사용 : -configuration-cache
-- 플러그인 별로 호환되는 경우 다름
-
-### 부가 도구 캐시
-
-- 각 도구가 필요한 플러그인/분석기 컴포넌트 등을 캐싱
+1. 빌드 툴 관련 캐싱
+    
+    Spring의 경우 gradle 자체와 maven central에서 다운받는 라이브러리를, nextjs의 경우 package-lock.json에 있는 라이브러리를 다운받아 캐싱한 후 이후 CI 과정에서 활용할 수 있습니다. 
+    
+    spring 캐싱 예시
+    
+    ```yaml
+    name: Set up JDK 21 (with Gradle cache)
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: "21"
+              cache: gradle
+    ```
+    
+    nextjs 캐싱 예시
+    
+    ```yaml
+    - name: Set up Node (with npm cache)
+            uses: actions/setup-node@v4
+            with:
+              node-version: "20"
+              cache: "npm"
+    ```
+    
+2. 빌드 중간 산출물 캐싱
+    
+    Spring의 경우 빌드시 여러 중간 산출물이 나오게 되는데 대표적으로 컴파일 산출물(build/classes/java/main/**), 리소스 처리 산출물(build/resources/main/**)등이 있습니다. 
+    
+    Next의 경우에도 마찬가지로 .next/cache에 있는 Webpack 등이 있습니다. 이러한 중간 산출물을 캐싱함으로서 이후 코드가 바뀌지 않은 부분은 캐싱되어 있는 값을 사용함으로서 CI 속도를 줄일 수 있습니다.
 
 ## 5. 마켓 플레이스
 
