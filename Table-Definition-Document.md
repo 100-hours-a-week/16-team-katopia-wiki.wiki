@@ -914,8 +914,7 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `uk_vote_items_order (vote_id, order)` | 동일 투표 내 순서 중복 방지 |
-| `vote_items(vote_id)` | 투표의 모든 개별 투표 아이템 조회 최적화 |
+| `idx_vote_items_order (vote_id, order)` | 동일 투표 내 순서 중복 방지 및 조회 최적화 |
 
 ## 5. 향후 확장성 고려
 
