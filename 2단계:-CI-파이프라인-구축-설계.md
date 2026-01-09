@@ -117,7 +117,7 @@ Runner만 실행 머신으로 따로 있고 나머지(컨트롤 플레인, 캐�
 - 실행은 Runner가 하고 uses를 통해 action을 참조해서 가져오는 구조
 
 # 다이어그램
-<img width="1261" height="1262" alt="katopia-bigbang-ci drawio" src="https://github.com/user-attachments/assets/76c3510b-e163-4622-81ae-7b5ff230c443" />
+<img width="800" alt="katopia-bigbang-ci drawio" src="https://github.com/user-attachments/assets/76c3510b-e163-4622-81ae-7b5ff230c443" />
 
 
 # 파이프라인 설계
