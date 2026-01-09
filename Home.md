@@ -6,8 +6,42 @@
 | jayoon.yoon | 팀장 · 클라우드 |
 | rian.ha | 클라우드 |
 | jina.kang | 클라우드 |
-| ethan.kim | 풀스택 BE |
 | joody.joo | 풀스택 FE |
+| ethan.kim | 풀스택 BE |
+
+
+<table>
+  <tr>
+    <th>Cloud(TL)</th>
+    <th>Cloud</th>
+    <th>Cloud</th>
+    <th>Frontend</th>
+    <th>Backend(DTL)</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="https://github.com/brixxt27.png" width="120" height="120" alt="brixxt27" /><br/>
+      <a href="https://github.com/brixxt27">@brixxt27</a>
+    </td>
+    <td align="center">
+      <img src="https://github.com/sh123456-boop.png" width="120" height="120" alt="sh123456-boop" /><br/>
+      <a href="https://github.com/sh123456-boop">@sh123456-boop</a>
+    </td>
+    <td align="center">
+      <img src="https://github.com/kkangssu.png" width="120" height="120" alt="kkangssu" /><br/>
+      <a href="https://github.com/kkangssu">@rogi-rogi</a>
+    </td>
+    <td align="center">
+      <img src="https://github.com/Joody20.png" width="120" height="120" alt="Joody20" /><br/>
+      <a href="https://github.com/Joody20">@Joody20</a>
+    </td>
+    <td align="center">
+      <img src="https://github.com/rogi-rogi.png" width="120" height="120" alt="rogi-rogi" /><br/>
+      <a href="https://github.com/rogi-rogi">@rogi-rogi</a>
+    </td>
+  </tr>
+</table>
+
 
 
 ---
