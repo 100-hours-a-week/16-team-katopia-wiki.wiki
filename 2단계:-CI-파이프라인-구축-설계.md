@@ -61,19 +61,23 @@
 # CI 도구 비교
 
 | 구분 | Jenkins | GitHub Actions | GitLab CI | AWS CodePipeline |
-|---|---|---|---|---|
-| 도구 성격 | 오픈 소스 | GitHub 통합 SaaS | GitLab 통합 플랫폼 | AWS 전용 오케스트레이터 |
+|----|---|---|---|---|
+| 도구 성격 | 오픈 소스 | GitHub 통합 | GitLab 통합 | AWS 전용 |
 | 설정 방식 | GUI 및 Jenkinsfile (Groovy) | YAML (.github/workflows) | YAML (.gitlab-ci.yml) | AWS Console / IaC (Terraform) |
-| 관리 주체 | 사용자 직접 관리 | GitHub | GitLab | AWS |
-| 확장성 | 다양한 플러그인(1,800+) | Marketplace 활용 | 내장 기능 및 Docker 중심 | AWS 서비스 간 연동 최적화 |
-| 가격 | 무료 | 무료 티어 제공 | 무료 티어 제공 | 파이프라인당 비용 + 실행비 |
+| 관리 주체 | 사용자 직접 관리 | GitHub, 사용자 직접 관리 | GitLab, 사용자 직접 관리 | AWS |
+| 가격 | 무료 | public - 무료<br>private - $0.002/분 | 무료 - 400분/월 | V1 파이프라인 - 파이프라인 당 $1.00/월<br>V2 파이프라인 - $0.002/분 |
 
 - 선택 도구: GitHub Actions
-- 선택 이유:
-  - 단일 인스턴스 환경에 적합: 별도 인프라 없이 GitHub 저장소와 즉시 연동
-  - GitHub 저장소를 사용: 관리 부담(패치/용량/보안)↓, GitHub 이벤트 연동↑
-  - `YAML`로 파이프라인 버전 관리 용이
-  - 프로젝트 구조상 복잡한 빌드 로직이 필요하지 않음
+- 선택 이유
+    - 하나의 인스턴스 환경
+        - 현재 구조는 하나의 인스턴스로 빠르게 배포하는 구조입니다. Self-managed Runner 방식을 사용하는 경우 AWS의 public subnet에 CI runner를 위한 인스턴스가 필요합니다.
+    - GitHub 통합 환경
+        - 수동 배포에서 개발자의 어려움을 해결하기 위해 CI를 도입했습니다. 개발자가 통합과정에서 쉽게 GitHub 콘솔을 통해 버그와 테스트 결과를 확인할 수 있도록 코드 저장소인 GitHub와 같은 환경인 GitHub Actions를 선택했습니다.
+        - GitHub 이벤트 연동이 좋습니다. 외부 CI 툴을 사용하면 미러링 과정에서 지연 시간이 생길 수 있습니다.
+
+### 이후 개선 방향
+
+- 이후 레포지토리를 private 변경이 필요하게 된다면 Hosted Runner 방식으로 변경하는 것이 경제적일 수 있습니다.
 
 
 # Github Actions
