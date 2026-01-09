@@ -147,8 +147,9 @@ PR 생성/업데이트 → CI 실행 → 실패 → Discord 알림 → 원인 �
 
 # CI 도구 비교
 
-<img width="844" height="340" alt="Image" src="https://github.com/user-attachments/assets/6ff4ade1-a85a-4c44-8f3c-32b8787dda1c" />
-[출처](https://blog.jetbrains.com/teamcity/2025/10/the-state-of-cicd/)
+<img width="844" height="340" alt="Image" src="https://github.com/user-attachments/assets/6ff4ade1-a85a-4c44-8f3c-32b8787dda1c" />  
+
+[출처-JetBrains Survey 2025](https://blog.jetbrains.com/teamcity/2025/10/the-state-of-cicd/)
 
 CI도구는 가장 많이 사용하는 도구 3가지와 AWS의 CI도구를 포함해 비교했습니다.
 
