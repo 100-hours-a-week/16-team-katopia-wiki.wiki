@@ -348,57 +348,6 @@ Spring과 Nextjs의 CI 속도를 높이기 위해선 캐싱이 필요합니다. 
 4. 산출물 ec2에 저장
 
 ### Spring CI 스크립트
-<details>
-<summary>펼치기</summary>
-
-```yaml
-name: spring-ci
-
-on:
-  push:
-    branches: ["main"]
-
-jobs:
-  ci:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-          cache: gradle
-
-      - run: chmod +x ./gradlew
-
-      # 1) 가벼운 코드 분석
-      - name: Light analysis
-        run: ./gradlew checkstyleMain checkstyleTest --no-daemon
-
-      # 2) 테스트
-      - name: Test
-        run: ./gradlew test --no-daemon
-
-      # 3) 빌드 (테스트는 위에서 했으니 스킵)
-      - name: Build
-        run: ./gradlew bootJar -x test --no-daemon
-
-      # 4) scp 전송
-      - name: SCP to EC2
-        shell: bash
-        run: |
-          mkdir -p ~/.ssh
-          printf "%s" "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/community.pem
-          chmod 600 ~/.ssh/community.pem
-
-          scp -o StrictHostKeyChecking=no \
-            -i ~/.ssh/community.pem \
-            build/libs/*.jar \
-            ec2-user@ktb-rian.com:/home/ec2-user/spring/
-```
-</details>
 
 ### 백엔드 (Spring Boot) 파이프라인
 
@@ -448,70 +397,6 @@ jobs:
 
 ### Next CI 스크립트
 
-<details>
-<summary>펼치기</summary>
-
-```yaml
-name: next-ci
-
-on:
-  push:
-    branches: ["main"]
-
-jobs:
-  ci:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-
-      # 0) 의존성 설치
-      - name: Install
-        run: npm ci
-
-      # 1) 가벼운 코드 분석
-      - name: Light analysis
-        run: npm run lint --if-present
-
-      # 2) 테스트
-      - name: Test
-        run: npm test --if-present
-
-      # 3) 빌드
-      - name: Build
-        run: npm run build
-
-      # 4) 압축
-      - name: Archive
-        shell: bash
-        run: |
-          rm -f bigbang_nextjs.tgz
-          tar --exclude=.git \
-              --exclude=.github \
-              --exclude=node_modules \
-              --exclude=bigbang_nextjs.tgz \
-              -czf bigbang_nextjs.tgz .
-
-      # 5) scp 전송
-      - name: SCP to EC2
-        shell: bash
-        run: |
-          mkdir -p ~/.ssh
-          printf "%s" "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/community.pem
-          chmod 600 ~/.ssh/community.pem
-
-          scp -o StrictHostKeyChecking=no \
-            -i ~/.ssh/community.pem \
-            bigbang_nextjs.tgz \
-            ec2-user@ktb-rian.com:/home/ec2-user/nextjs.tgz
-
-```
-</details>
 
 ### 프론트엔드 (Next.js) 파이프라인
 
