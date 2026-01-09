@@ -1,3 +1,35 @@
+# 목차
+
+1. [CI 도구 비교](#ci-도구-비교)
+   - 선택 도구: GitHub Actions
+   - 선택 이유
+
+2. [Github Actions](#github-actions)
+   - 1. 구성요소
+     - 1) GitHub(컨트롤 플레인)
+     - 2) Runner(실행기)
+     - 3) Cache(원격 캐시 스토리지)
+     - 4) Artifacts(원격 아티팩트 스토리지)
+     - 5) Secrets / OIDC / Permissions(보안 레이어)
+   - 2. 위치
+   - 3. 작업 과정
+   - 4. 캐시 (Spring 빌드 기준)
+     - Gradle Build Cache
+     - Gradle Configuration Cache
+     - 부가 도구 캐시
+   - 5. 마켓 플레이스
+
+3. [다이어그램](#다이어그램)
+
+4. [파이프라인 설계](#파이프라인-설계)
+   - 1. Spring CI 파이프라인
+     - 순서
+     - 백엔드 (Spring Boot) 파이프라인
+   - 2. Next CI 파이프라인
+     - 프론트엔드 (Next.js) 파이프라인
+
+5. [CI 효과](#ci-효과)
+
 # CI 도구 비교
 
 | 구분 | Jenkins | GitHub Actions | GitLab CI | AWS CodePipeline |
