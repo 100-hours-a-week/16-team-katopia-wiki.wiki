@@ -63,7 +63,7 @@
 | 구분 | Jenkins | GitHub Actions | GitLab CI | AWS CodePipeline |
 |----|---|---|---|---|
 | 도구 성격 | 오픈 소스 | GitHub 통합 | GitLab 통합 | AWS 전용 |
-| 설정 방식 | GUI 및 Jenkinsfile (Groovy) | YAML (.github/workflows) | YAML (.gitlab-ci.yml) | AWS Console / IaC (Terraform) |
+| 설정 방식 | GUI 및 Jenkinsfile (Groovy) | YAML (.github/workflows) | YAML (.gitlab-ci.yml) | AWS Console / IaC |
 | 관리 주체 | 사용자 직접 관리 | GitHub, 사용자 직접 관리 | GitLab, 사용자 직접 관리 | AWS |
 | 가격 | 무료 | public - 무료<br>private - $0.002/분 | 무료 - 400분/월 | V1 파이프라인 - 파이프라인 당 $1.00/월<br>V2 파이프라인 - $0.002/분 |
 
