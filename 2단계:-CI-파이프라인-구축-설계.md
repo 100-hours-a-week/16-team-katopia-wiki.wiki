@@ -353,8 +353,8 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
 
 
 ### Spring + dev
-    <details>
-    <summary>스크립트</summary>
+<details>
+<summary>스크립트</summary>
 
     ```yaml
     name: CI (dev) - Spring
@@ -488,12 +488,12 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
               curl -sS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
     
     ```
-    </details>
+</details>
 
 ### Spring + prod
 
-    <details>
-    <summary>스크립트</summary>
+<details>
+<summary>스크립트</summary>
     
     ```yaml
     name: CI (prod) - Spring
@@ -637,7 +637,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
               curl -sS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
     
     ```
-    </details>
+</details>
 
 ### 백엔드 (Spring Boot) 파이프라인
 
