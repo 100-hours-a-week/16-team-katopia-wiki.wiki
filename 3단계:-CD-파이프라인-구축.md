@@ -1,6 +1,8 @@
 # 목차
 
-1. [CD (Continuous Deployment)](#cd-continuous-deployment)
+1. [CD툴 선택](#CD툴-선택)
+
+2. [CD (Continuous Deployment)](#cd-continuous-deployment)
    - 1. 트리거 전략
      - 트리거 흐름
      - 트리거 전략의 핵심 원칙
@@ -20,12 +22,33 @@
      - 4-4. 롤백 예방 전략
    - 5. CD 핵심 원칙
 
-2. [시크릿 관리](#시크릿-관리)
+3. [시크릿 관리](#시크릿-관리)
 
-3. [배포 검증](#배포-검증)
+4. [배포 검증](#배포-검증)
    - 1. 기동/프로세스 레벨
    - 2. 라우팅/헬스체크
    - 3. 스모크 테스트
+
+# CD툴 선택
+
+GitHub Actions와 Jenkins, Argo CD의 장단점을 비교했습니다. 작은 팀 규모, 빠른 배포, 한정된 시간과 자금을 고려했을 때 이후 k8s를 도입하게 된다면 GitHub Actions(CI) → Argo CD(CD) 구조로 하는게 좋다고 생각합니다. 하지만 그 전까지는 GitHub Actions만으로 CI/CD를 모두 진행하는게 효율적입니다. 
+
+### GitHub Actions
+
+- github와 통합되어 사용하기 편리하고 별도의 서버가 필요 없음.
+- market place의 다양한 Action 들을 사용할 수 있음.
+- 스크립트를 실행하기 때문에 자유도가 높음.
+
+### Jenkins
+
+- 플러그인을 통해 UI, 권한, 스케줄링 같은 코어 동작 자체를 변경할 수 있음.
+- 사내망과 같은 네트워크 제약 상황에서 사용하기 편함
+- 조직이 커지고 다양한 커스텀 기능이 필요할 때 유리함.
+
+### ArgoCD
+
+- 원하는 최종 상태를 Git에 적어두면 Argo가 계속 모니터링 하면서 그 상태를 맞춰줌.
+- 선언형 오케스트레이션 툴인 k8s에 최적화된 CD 도구
 
 # CD (Continuous Deployment)
 
