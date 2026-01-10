@@ -467,8 +467,8 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_tag_post (tag_id)` | 태그로 게시글 조회 최적화 |
-| `idx_post_tags (post_id, tag_id)` | `post_id`를 선두로 두어 게시글 상세보기에서 태그 조회 최적화, 동일 게시글에 중복 태그 방지. |
+| `uidx_post_tags_post_tag (post_id, tag_id)` | 게시글 상세 보기시 태그 조회 최적화 및 중복 태그 방지 |
+| `idx_post_tags_tag_post (tag_id, post_id);` | 태그로 게시글 조회 최적화  |
 
 ## 5. 향후 확장성 고려
 
