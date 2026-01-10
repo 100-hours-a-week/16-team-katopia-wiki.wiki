@@ -347,7 +347,296 @@ Spring과 Nextjs의 CI 속도를 높이기 위해선 캐싱이 필요합니다. 
 3. 빌드
 4. 산출물 ec2에 저장
 
-### Spring CI 스크립트
+prod 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위, 통합, e2e) → 빌드 → 산출물 저장 (+실패시 디스코드 알림)
+
+dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위) → 빌드 → 산출물 저장 (+실패시 디스코드 알림)
+
+### Spring + dev
+
+    <details>
+    <summary>스크립트</summary>
+    ```yaml
+    name: CI (dev) - Spring
+    
+    on:
+      pull_request:
+        branches: ["main"]
+        types: [opened, synchronize, reopened, ready_for_review]
+    
+    concurrency:
+      group: ci-prod-spring-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    
+    permissions:
+      contents: read
+    
+    jobs:
+      ci:
+        name: Build/Test/Analyze + SCP artifact
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+    
+        steps:
+          - name: Checkout
+            id: checkout
+            uses: actions/checkout@v4
+            with:
+              fetch-depth: 1
+    
+          # Gradle 의존성/래퍼 캐시: setup-java에서 처리
+          - name: Set up JDK 21 (+ Gradle dependency cache)
+            id: setup_jdk
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: "21"
+              cache: gradle
+              cache-dependency-path: |
+                **/*.gradle*
+                **/gradle-wrapper.properties
+                gradle.properties
+                settings.gradle*
+    
+          # "중간 산출물" 캐시 (프로젝트 루트 .gradle)
+          - name: Cache project .gradle (intermediate outputs)
+            id: cache_project_gradle
+            uses: actions/cache@v4
+            with:
+              path: .gradle
+              key: project-gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle.properties', 'settings.gradle*') }}
+              restore-keys: |
+                project-gradle-${{ runner.os }}-
+    
+          - name: Ensure Gradle wrapper executable
+            id: chmod_gradlew
+            run: chmod +x ./gradlew
+    
+          # 2) 정적 분석 (SpotBugs, Checkstyle)
+          - name: Static analysis (SpotBugs, Checkstyle)
+            id: static_analysis
+            run: ./gradlew --no-daemon --build-cache checkstyleMain checkstyleTest spotbugsMain spotbugsTest
+    
+          # 3) 테스트 (단위)
+          - name: Unit tests
+            id: unit_tests
+            run: ./gradlew --no-daemon --build-cache test
+    
+          # 4) 빌드 (테스트는 위에서 이미 수행)
+          - name: Build (bootJar)
+            id: build_bootjar
+            run: ./gradlew --no-daemon --build-cache bootJar -x test
+    
+          # 5) scp 전송 (PR이 fork에서 오면 secrets 미주입이라 스킵)
+          - name: SCP to EC2
+            id: scp_to_ec2
+            if: github.event.pull_request.head.repo.full_name == github.repository
+            shell: bash
+            run: |
+              mkdir -p ~/.ssh
+              printf "%s" "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/community.pem
+              chmod 600 ~/.ssh/community.pem
+    
+              scp -o StrictHostKeyChecking=no \
+                -i ~/.ssh/community.pem \
+                build/libs/*.jar \
+                ec2-user@ktb-rian.com:/home/ec2-user/spring/
+    
+          # 실패 시 디스코드 알림 (실패 step name 포함)
+          - name: Notify Discord on failure
+            id: notify_discord
+            if: failure() && github.event.pull_request.head.repo.full_name == github.repository
+            env:
+              DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+              STEPS_JSON: ${{ toJson(steps) }}
+            shell: bash
+            run: |
+              RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+              PR_URL="${{ github.server_url }}/${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
+    
+              # 실패한 step id 추출
+              FAILED_IDS=$(echo "$STEPS_JSON" | jq -r '
+                to_entries[]
+                | select((.value.outcome == "failure") or (.value.conclusion == "failure"))
+                | .key
+              ' | tr '\n' ' ')
+    
+              # id -> 사람이 읽기 좋은 step name 매핑
+              declare -A STEP_NAMES=(
+                [checkout]="Checkout"
+                [setup_jdk]="Set up JDK 21 (+ Gradle dependency cache)"
+                [cache_project_gradle]="Cache project .gradle (intermediate outputs)"
+                [chmod_gradlew]="Ensure Gradle wrapper executable"
+                [static_analysis]="Static analysis (SpotBugs, Checkstyle)"
+                [unit_tests]="Unit tests"
+                [build_bootjar]="Build (bootJar)"
+                [scp_to_ec2]="SCP to EC2"
+              )
+    
+              if [ -z "$FAILED_IDS" ]; then
+                FAILED_TEXT="(failed step unknown)"
+              else
+                FAILED_TEXT=""
+                for id in $FAILED_IDS; do
+                  name="${STEP_NAMES[$id]}"
+                  if [ -z "$name" ]; then name="$id"; fi
+                  FAILED_TEXT="${FAILED_TEXT}- ${name}\n"
+                done
+              fi
+    
+              payload=$(jq -n --arg content "❌ CI 실패: ${{ job.name }}\nRepo: ${{ github.repository }}\nPR: #${{ github.event.pull_request.number }} (${PR_URL})\nRun: ${RUN_URL}\n\nFailed step(s):\n${FAILED_TEXT}" '{content: $content}')
+              curl -sS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
+    
+    ```
+    </details>
+
+### Spring + prod
+
+    <details>
+    <summary>스크립트</summary>
+    
+    ```yaml
+    name: CI (prod) - Spring
+    
+    on:
+      pull_request:
+        branches: ["main"]
+        types: [opened, synchronize, reopened, ready_for_review]
+    
+    concurrency:
+      group: ci-prod-spring-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    
+    permissions:
+      contents: read
+    
+    jobs:
+      ci:
+        name: Build/Test/Analyze + SCP artifact
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+    
+        steps:
+          - name: Checkout
+            id: checkout
+            uses: actions/checkout@v4
+            with:
+              fetch-depth: 1
+    
+          # Gradle 의존성/래퍼 캐시: setup-java에서 처리
+          - name: Set up JDK 21 (+ Gradle dependency cache)
+            id: setup_jdk
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: "21"
+              cache: gradle
+              cache-dependency-path: |
+                **/*.gradle*
+                **/gradle-wrapper.properties
+                gradle.properties
+                settings.gradle*
+    
+          # "중간 산출물" 캐시 (프로젝트 루트 .gradle)
+          - name: Cache project .gradle (intermediate outputs)
+            id: cache_project_gradle
+            uses: actions/cache@v4
+            with:
+              path: .gradle
+              key: project-gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle.properties', 'settings.gradle*') }}
+              restore-keys: |
+                project-gradle-${{ runner.os }}-
+    
+          - name: Ensure Gradle wrapper executable
+            id: chmod_gradlew
+            run: chmod +x ./gradlew
+    
+          # 2) 정적 분석 (SpotBugs, Checkstyle)
+          - name: Static analysis (SpotBugs, Checkstyle)
+            id: static_analysis
+            run: ./gradlew --no-daemon --build-cache checkstyleMain checkstyleTest spotbugsMain spotbugsTest
+    
+          # 3) 테스트 (단위, e2e, 통합)
+          - name: Unit tests
+            id: unit_tests
+            run: ./gradlew --no-daemon --build-cache test
+    
+          - name: Integration tests
+            id: integration_tests
+            run: ./gradlew --no-daemon --build-cache integrationTest
+    
+          - name: E2E tests
+            id: e2e_tests
+            run: ./gradlew --no-daemon --build-cache e2eTest
+    
+          # 4) 빌드 (테스트는 위에서 이미 수행)
+          - name: Build (bootJar)
+            id: build_bootjar
+            run: ./gradlew --no-daemon --build-cache bootJar -x test
+    
+          # 5) scp 전송 (PR이 fork에서 오면 secrets 미주입이라 스킵)
+          - name: SCP to EC2
+            id: scp_to_ec2
+            if: github.event.pull_request.head.repo.full_name == github.repository
+            shell: bash
+            run: |
+              mkdir -p ~/.ssh
+              printf "%s" "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/community.pem
+              chmod 600 ~/.ssh/community.pem
+    
+              scp -o StrictHostKeyChecking=no \
+                -i ~/.ssh/community.pem \
+                build/libs/*.jar \
+                ec2-user@ktb-rian.com:/home/ec2-user/spring/
+    
+          # 실패 시 디스코드 알림 (실패 step name 포함)
+          - name: Notify Discord on failure
+            id: notify_discord
+            if: failure() && github.event.pull_request.head.repo.full_name == github.repository
+            env:
+              DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+              STEPS_JSON: ${{ toJson(steps) }}
+            shell: bash
+            run: |
+              RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+              PR_URL="${{ github.server_url }}/${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
+    
+              # 실패한 step id 추출
+              FAILED_IDS=$(echo "$STEPS_JSON" | jq -r '
+                to_entries[]
+                | select((.value.outcome == "failure") or (.value.conclusion == "failure"))
+                | .key
+              ' | tr '\n' ' ')
+    
+              # id -> 사람이 읽기 좋은 step name 매핑
+              declare -A STEP_NAMES=(
+                [checkout]="Checkout"
+                [setup_jdk]="Set up JDK 21 (+ Gradle dependency cache)"
+                [cache_project_gradle]="Cache project .gradle (intermediate outputs)"
+                [chmod_gradlew]="Ensure Gradle wrapper executable"
+                [static_analysis]="Static analysis (SpotBugs, Checkstyle)"
+                [unit_tests]="Unit tests"
+                [integration_tests]="Integration tests"
+                [e2e_tests]="E2E tests"
+                [build_bootjar]="Build (bootJar)"
+                [scp_to_ec2]="SCP to EC2"
+              )
+    
+              if [ -z "$FAILED_IDS" ]; then
+                FAILED_TEXT="(failed step unknown)"
+              else
+                FAILED_TEXT=""
+                for id in $FAILED_IDS; do
+                  name="${STEP_NAMES[$id]}"
+                  if [ -z "$name" ]; then name="$id"; fi
+                  FAILED_TEXT="${FAILED_TEXT}- ${name}\n"
+                done
+              fi
+    
+              payload=$(jq -n --arg content "❌ CI 실패: ${{ job.name }}\nRepo: ${{ github.repository }}\nPR: #${{ github.event.pull_request.number }} (${PR_URL})\nRun: ${RUN_URL}\n\nFailed step(s):\n${FAILED_TEXT}" '{content: $content}')
+              curl -sS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
+    
+    ```
+    </details>
 
 ### 백엔드 (Spring Boot) 파이프라인
 
@@ -381,14 +670,11 @@ Spring과 Nextjs의 CI 속도를 높이기 위해선 캐싱이 필요합니다. 
         방법: `./gradlew spotbugsMain` 로 실행합니다.
     2. Checkstyle  
         방법: `./gradlew checkstyleMain` 로 실행합니다.
-    3. SpotBugs Security Plugin  
-        방법: Gradle 설정에 `spotbugsPlugins` 의존성을 추가하면 SpotBugs 실행 시 함께 검사됩니다.
-    4. Gradle  
-        방법: `./gradlew build` 로 실행합니다.
 
     오류 발생 시
     - GitHub PR 화면에서 각 정적분석 별 실패 처리 결과가 나옵니다.
     - SpotBugs, Checkstyle은 리포트가 생성, Gradle은 빌드 실패로 컴파일 에러가 출력됩니다.
+
 3. **테스트 (Test)**:
     - `./gradlew test`: JUnit 기반 단위 및 통합 테스트 실행.
 4. **빌드 및 패키징 (Build)**:
