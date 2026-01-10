@@ -402,7 +402,14 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_posts_created_author (created_at, author_id)` | 마이페이지에서 작성자별 게시글 최신순 조회, 홈에서 팔로우 게시글 최신순 조회, 피드/탐색 화면에서 전체 게시글 최신순 정렬 |
+| `idx_posts_member_created (member_id, created_at)` | [조회] `WHERE member_id=?` 기반으로 작성자별 게시글을 최신순(동일 시 id tie-break)으로 빠르게 조회. |
+| `idx_posts_created (created_at)` | [조회] 전체 게시글을 최신순(동일 시 id tie-break)으로 빠르게 조회/탐색. |
+
+검색/피드 진입 시 초기에는 전체 최신순 피드를 제공해야 한다.
+
+단일 인덱스 `(created_at, member_id)`는 `created_at` 기준 정렬/범위 스캔에는 유리한 반면, `WHERE member_id=? ORDER BY created_at DESC` 형태의 작성자별 최신순 조회에서는 인덱스 선두 컬럼 불일치로 효율이 떨어진다.
+
+따라서 조회 패턴을 분리해 전체 최신순용 `(created_at)`와 작성자별 최신순용 `(member_id, created_at)`로 인덱스를 분리했다.
 
 ## 5. 향후 확장성 고려
 
