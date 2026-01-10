@@ -356,7 +356,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
 <details>
 <summary>스크립트</summary>
 
-    ```yaml
+```yaml
     name: CI (dev) - Spring
     
     on:
@@ -487,7 +487,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
               payload=$(jq -n --arg content "❌ CI 실패: ${{ job.name }}\nRepo: ${{ github.repository }}\nPR: #${{ github.event.pull_request.number }} (${PR_URL})\nRun: ${RUN_URL}\n\nFailed step(s):\n${FAILED_TEXT}" '{content: $content}')
               curl -sS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
     
-    ```
+```
 </details>
 
 ### Spring + prod
@@ -688,7 +688,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
 <details>
 <summary>스크립트</summary>
     
-    ```yaml
+```yaml
     name: CI (prod) - Next.js
     
     on:
@@ -843,14 +843,14 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
               payload=$(jq -n --arg content "❌ CI 실패: ${{ job.name }}\nRepo: ${{ github.repository }}\nPR: #${{ github.event.pull_request.number }} (${PR_URL})\nRun: ${RUN_URL}\n\nFailed step(s):\n${FAILED_TEXT}" '{content: $content}')
               curl -sS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
     
-    ```
+```
 </details>
 
 ### Nextjs + prod
 
 <details>
 <summary>스크립트</summary>
-    ```yaml
+```yaml
     name: CI (prod) - Next.js
     
     on:
@@ -1015,7 +1015,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
               payload=$(jq -n --arg content "❌ CI 실패: ${{ job.name }}\nRepo: ${{ github.repository }}\nPR: #${{ github.event.pull_request.number }} (${PR_URL})\nRun: ${RUN_URL}\n\nFailed step(s):\n${FAILED_TEXT}" '{content: $content}')
               curl -sS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
     
-    ```
+```
 </details>
 
 ### 프론트엔드 (Next.js) 파이프라인
