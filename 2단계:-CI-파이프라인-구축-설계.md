@@ -352,7 +352,6 @@ prod 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단�
 dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위) → 빌드 → 산출물 저장 (+실패시 디스코드 알림)
 
 ### Spring + dev
-
     <details>
     <summary>스크립트</summary>
 
