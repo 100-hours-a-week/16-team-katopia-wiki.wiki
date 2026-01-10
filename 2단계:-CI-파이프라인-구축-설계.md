@@ -35,7 +35,7 @@
 6. [다이어그램](#다이어그램)
 
 7. [파이프라인 설계](#파이프라인-설계)
-   - 1. Spring CI 파이프라인
+     - Spring CI 파이프라인
      - 순서
      - Spring CI 스크립트
      - 백엔드 (Spring Boot) 파이프라인
@@ -683,7 +683,340 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
     
 
 ### Next CI 스크립트
+### Nextjs + dev
 
+<details>
+<summary>스크립트</summary>
+    
+    ```yaml
+    name: CI (prod) - Next.js
+    
+    on:
+      pull_request:
+        branches: ["main"]
+        types: [opened, synchronize]
+    
+    concurrency:
+      group: ci-prod-nextjs-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    
+    permissions:
+      contents: read
+    
+    jobs:
+      ci:
+        name: Analyze/Test/Build + Archive + SCP
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+    
+        steps:
+          - name: Checkout
+            id: checkout
+            uses: actions/checkout@v4
+            with:
+              fetch-depth: 1
+    
+          # npm 의존성 캐시: setup-node에서 처리
+          - name: Set up Node 20 (+ npm dependency cache)
+            id: setup_node
+            uses: actions/setup-node@v4
+            with:
+              node-version: "20"
+              cache: "npm"
+              cache-dependency-path: |
+                package-lock.json
+                **/package-lock.json
+    
+          # "중간 산출물" 캐시 (Next.js 빌드 캐시)
+          - name: Cache Next.js build cache (.next/cache)
+            id: cache_next_cache
+            uses: actions/cache@v4
+            with:
+              path: .next/cache
+              key: next-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', '**/package-lock.json', 'next.config.*', 'tsconfig.json') }}
+              restore-keys: |
+                next-cache-${{ runner.os }}-
+    
+          # 의존성 설치
+          - name: Install dependencies
+            id: npm_ci
+            run: npm ci
+    
+          # 2) 코드 분석 4종: TypeScript / ESLint / Prettier / npm audit
+          - name: TypeScript typecheck
+            id: ts_typecheck
+            run: npx tsc --noEmit
+    
+          - name: ESLint
+            id: eslint
+            run: npm run lint
+    
+          - name: Prettier (check)
+            id: prettier_check
+            run: npx prettier --check .
+    
+          - name: npm audit (high+)
+            id: npm_audit
+            run: npm audit --audit-level=high
+    
+          # 3) 테스트 (단위)
+          - name: Unit tests
+            id: unit_tests
+            run: npm run test:unit
+            
+          # 4) 빌드
+          - name: Build (next build)
+            id: build_next
+            run: npm run build
+    
+          # 5) 압축 (node_modules, .git, .github 제외)
+          - name: Archive
+            id: archive
+            shell: bash
+            run: |
+              rm -f bigbang_nextjs.tgz
+              tar --exclude=.git \
+                  --exclude=.github \
+                  --exclude=node_modules \
+                  --exclude=bigbang_nextjs.tgz \
+                  -czf bigbang_nextjs.tgz .
+    
+          # 6) scp 전송 (PR이 fork에서 오면 secrets 미주입이라 스킵)
+          - name: SCP to EC2
+            id: scp_to_ec2
+            if: github.event.pull_request.head.repo.full_name == github.repository
+            shell: bash
+            run: |
+              mkdir -p ~/.ssh
+              printf "%s" "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/community.pem
+              chmod 600 ~/.ssh/community.pem
+    
+              scp -o StrictHostKeyChecking=no \
+                -i ~/.ssh/community.pem \
+                bigbang_nextjs.tgz \
+                ec2-user@ktb-rian.com:/home/ec2-user/nextjs.tgz
+    
+          # 실패 시 디스코드 알림 (실패 step name 포함)
+          - name: Notify Discord on failure
+            id: notify_discord
+            if: failure() && github.event.pull_request.head.repo.full_name == github.repository
+            env:
+              DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+              STEPS_JSON: ${{ toJson(steps) }}
+            shell: bash
+            run: |
+              RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+              PR_URL="${{ github.server_url }}/${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
+    
+              FAILED_IDS=$(echo "$STEPS_JSON" | jq -r '
+                to_entries[]
+                | select((.value.outcome == "failure") or (.value.conclusion == "failure"))
+                | .key
+              ' | tr '\n' ' ')
+    
+              declare -A STEP_NAMES=(
+                [checkout]="Checkout"
+                [setup_node]="Set up Node 20 (+ npm dependency cache)"
+                [cache_next_cache]="Cache Next.js build cache (.next/cache)"
+                [npm_ci]="Install dependencies"
+                [ts_typecheck]="TypeScript typecheck"
+                [eslint]="ESLint"
+                [prettier_check]="Prettier (check)"
+                [npm_audit]="npm audit (high+)"
+                [unit_tests]="Unit tests"
+                [build_next]="Build (next build)"
+                [archive]="Archive"
+                [scp_to_ec2]="SCP to EC2"
+              )
+    
+              if [ -z "$FAILED_IDS" ]; then
+                FAILED_TEXT="(failed step unknown)"
+              else
+                FAILED_TEXT=""
+                for id in $FAILED_IDS; do
+                  name="${STEP_NAMES[$id]}"
+                  if [ -z "$name" ]; then name="$id"; fi
+                  FAILED_TEXT="${FAILED_TEXT}- ${name}\n"
+                done
+              fi
+    
+              payload=$(jq -n --arg content "❌ CI 실패: ${{ job.name }}\nRepo: ${{ github.repository }}\nPR: #${{ github.event.pull_request.number }} (${PR_URL})\nRun: ${RUN_URL}\n\nFailed step(s):\n${FAILED_TEXT}" '{content: $content}')
+              curl -sS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
+    
+    ```
+</details>
+
+### Nextjs + prod
+
+<details>
+<summary>스크립트</summary>
+    ```yaml
+    name: CI (prod) - Next.js
+    
+    on:
+      pull_request:
+        branches: ["main"]
+        types: [opened, synchronize]
+    
+    concurrency:
+      group: ci-prod-nextjs-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    
+    permissions:
+      contents: read
+    
+    jobs:
+      ci:
+        name: Analyze/Test/Build + Archive + SCP
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+    
+        steps:
+          - name: Checkout
+            id: checkout
+            uses: actions/checkout@v4
+            with:
+              fetch-depth: 1
+    
+          # npm 의존성 캐시: setup-node에서 처리
+          - name: Set up Node 20 (+ npm dependency cache)
+            id: setup_node
+            uses: actions/setup-node@v4
+            with:
+              node-version: "20"
+              cache: "npm"
+              cache-dependency-path: |
+                package-lock.json
+                **/package-lock.json
+    
+          # "중간 산출물" 캐시 (Next.js 빌드 캐시)
+          - name: Cache Next.js build cache (.next/cache)
+            id: cache_next_cache
+            uses: actions/cache@v4
+            with:
+              path: .next/cache
+              key: next-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', '**/package-lock.json', 'next.config.*', 'tsconfig.json') }}
+              restore-keys: |
+                next-cache-${{ runner.os }}-
+    
+          # 의존성 설치
+          - name: Install dependencies
+            id: npm_ci
+            run: npm ci
+    
+          # 2) 코드 분석 4종: TypeScript / ESLint / Prettier / npm audit
+          - name: TypeScript typecheck
+            id: ts_typecheck
+            run: npx tsc --noEmit
+    
+          - name: ESLint
+            id: eslint
+            run: npm run lint
+    
+          - name: Prettier (check)
+            id: prettier_check
+            run: npx prettier --check .
+    
+          - name: npm audit (high+)
+            id: npm_audit
+            run: npm audit --audit-level=high
+    
+          # 3) 테스트 (단위, e2e, 통합)
+          - name: Unit tests
+            id: unit_tests
+            run: npm run test:unit
+    
+          - name: Integration tests
+            id: integration_tests
+            run: npm run test:integration
+    
+          - name: E2E tests
+            id: e2e_tests
+            run: npm run test:e2e
+    
+          # 4) 빌드
+          - name: Build (next build)
+            id: build_next
+            run: npm run build
+    
+          # 5) 압축 (node_modules, .git, .github 제외)
+          - name: Archive
+            id: archive
+            shell: bash
+            run: |
+              rm -f bigbang_nextjs.tgz
+              tar --exclude=.git \
+                  --exclude=.github \
+                  --exclude=node_modules \
+                  --exclude=bigbang_nextjs.tgz \
+                  -czf bigbang_nextjs.tgz .
+    
+          # 6) scp 전송 (PR이 fork에서 오면 secrets 미주입이라 스킵)
+          - name: SCP to EC2
+            id: scp_to_ec2
+            if: github.event.pull_request.head.repo.full_name == github.repository
+            shell: bash
+            run: |
+              mkdir -p ~/.ssh
+              printf "%s" "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/community.pem
+              chmod 600 ~/.ssh/community.pem
+    
+              scp -o StrictHostKeyChecking=no \
+                -i ~/.ssh/community.pem \
+                bigbang_nextjs.tgz \
+                ec2-user@ktb-rian.com:/home/ec2-user/nextjs.tgz
+    
+          # 실패 시 디스코드 알림 (실패 step name 포함)
+          - name: Notify Discord on failure
+            id: notify_discord
+            if: failure() && github.event.pull_request.head.repo.full_name == github.repository
+            env:
+              DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+              STEPS_JSON: ${{ toJson(steps) }}
+            shell: bash
+            run: |
+              RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+              PR_URL="${{ github.server_url }}/${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
+    
+              FAILED_IDS=$(echo "$STEPS_JSON" | jq -r '
+                to_entries[]
+                | select((.value.outcome == "failure") or (.value.conclusion == "failure"))
+                | .key
+              ' | tr '\n' ' ')
+    
+              declare -A STEP_NAMES=(
+                [checkout]="Checkout"
+                [setup_node]="Set up Node 20 (+ npm dependency cache)"
+                [cache_next_cache]="Cache Next.js build cache (.next/cache)"
+                [npm_ci]="Install dependencies"
+                [ts_typecheck]="TypeScript typecheck"
+                [eslint]="ESLint"
+                [prettier_check]="Prettier (check)"
+                [npm_audit]="npm audit (high+)"
+                [unit_tests]="Unit tests"
+                [integration_tests]="Integration tests"
+                [e2e_tests]="E2E tests"
+                [build_next]="Build (next build)"
+                [archive]="Archive"
+                [scp_to_ec2]="SCP to EC2"
+              )
+    
+              if [ -z "$FAILED_IDS" ]; then
+                FAILED_TEXT="(failed step unknown)"
+              else
+                FAILED_TEXT=""
+                for id in $FAILED_IDS; do
+                  name="${STEP_NAMES[$id]}"
+                  if [ -z "$name" ]; then name="$id"; fi
+                  FAILED_TEXT="${FAILED_TEXT}- ${name}\n"
+                done
+              fi
+    
+              payload=$(jq -n --arg content "❌ CI 실패: ${{ job.name }}\nRepo: ${{ github.repository }}\nPR: #${{ github.event.pull_request.number }} (${PR_URL})\nRun: ${RUN_URL}\n\nFailed step(s):\n${FAILED_TEXT}" '{content: $content}')
+              curl -sS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
+    
+    ```
+</details>
 
 ### 프론트엔드 (Next.js) 파이프라인
 
