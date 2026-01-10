@@ -689,7 +689,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
 <summary>스크립트</summary>
     
 ```yaml
-    name: CI (prod) - Next.js
+    name: CI (dev) - Next.js
     
     on:
       pull_request:
@@ -850,6 +850,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
 
 <details>
 <summary>스크립트</summary>
+
 ```yaml
     name: CI (prod) - Next.js
     
