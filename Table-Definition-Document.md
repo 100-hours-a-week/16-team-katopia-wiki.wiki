@@ -130,7 +130,7 @@
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `uk_profile_member_id (member_id)` | member_id를 통한 조회 최적화 및 중복 row 생성 방지 |
+| `uk_profile_member_id (member_id)` |	[정합성] 중복 컬럼 생성 방지. [조회] `WHERE member_id=?` 기반 사용자 조회 최적화. |
 
 ## 5. 향후 확장성 고려
 
