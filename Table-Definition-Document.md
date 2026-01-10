@@ -52,8 +52,8 @@
 | 4 | oauth2_user_id | BIGINT | unique, nn | 소셜로그인 사용자 고유 ID | 로그인 식별 기준. 이메일 변경/미제공 리스크 회피 |
 | 5 | profile_image_url | VARCHAR(1024) |  | 프로필 이미지 URL | AWS S3 키 최대 길이. 탈퇴 시 기본 이미지로 치환 |
 | 6 | gender | ENUM('M', 'F') |  | 성별 | 허용값 제한으로 정합성 확보 |
-| 7 | height_cm | SMALLINT |  | 키(cm) | TINYINT 경계값 리스크 회피 |
-| 8 | weight_kg | SMALLINT |  | 몸무게(kg) | 키와 동일한 근거 |
+| 7 | height | SMALLINT |  | 키(cm) | TINYINT 경계값 리스크 회피 |
+| 8 | weight | SMALLINT |  | 몸무게(kg) | 키와 동일한 근거 |
 | 9 | enable_realtime_notification | BOOLEAN |  | 실시간 알림 동의 | 알림 생성 시 즉시 참조가 필요하므로 members에 포함, 탈퇴 시 실시간 알림 해제 |
 | 10 | created_at | DATETIME | nn | 생성일 | 감사/통계/약관 대응 |
 | 11 | updated_at | DATETIME | nn | 수정일 | 프로필 변경 추적, 캐시 무효화/동기화 근거 |
