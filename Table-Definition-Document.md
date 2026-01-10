@@ -445,7 +445,8 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
 | 식별/비식별 관계 | 비식별관계 | 부모 키 조합이 곧 관계의 정체성 → (post_id, tag_id)가 PK |
-| 식별키 | 대리키(id), 복합 유니크 제약: (post_id, tag_id) | 동일 게시글에 동일 태그 중복 부여를 DB 차원에서 원천 차단 |
+| 식별키 | 대리키(id),
+복합 유니크 제약: (post_id, tag_id) | 동일 게시글에 동일 태그 중복 부여를 DB 차원에서 원천 차단 |
 | JPA 대리키 | Y | JPA 개발 편의성을 고려해 대리키(id) 사용 |
 | 연관관계 | posts(1) : post_tags(N), tags(1)  : post_tags(N) | 게시글-태그 N:M 관계를 연결 테이블로 분해 |
 
@@ -467,14 +468,17 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `uidx_post_tags_post_tag (post_id, tag_id)` | 게시글 상세 보기시 태그 조회 최적화 및 중복 태그 방지 |
-| `idx_post_tags_tag_post (tag_id, post_id);` | 태그로 게시글 조회 최적화  |
+| `uidx_post_tags_post_tag (post_id, tag_id)`  | [정합성] 동일 게시글에 동일 태그 중복 삽입 방지. [조회] `WHERE post_id=?` 기반으로 게시글 상세에서 태그 목록 조회 최적화/ |
+| `idx_post_tags_tag_post (tag_id, post_id)` | [조회]`WHERE tag_id=?`에서 빠르게 `post_id`를 추출해 `post` 조인 비용을 낮춤. (post_id만 조회하는 1차 쿼리를 위한 부분 커버링 인덱스). |
+
+태그 검색은 `tag_id`로 `post_id`들을 먼저 찾은 뒤 `post`를 조인하는 구조이므로, `idx_post_tags_tag_post(tag_id, post_id)`를 통해 tag_id 필터 후 post_id를 인덱스에서 바로 추출하도록 했다. 단, 최종 결과가 `post` 컬럼을 포함하므로 “쿼리 전체 커버링”이 아니라 부분 커버링에 해당한다.
 
 ## 5. 향후 확장성 고려
 
 | 확장 | 방안 |
 | --- | --- |
 | 태그 부여 시간 기반 기능 강화 및 분석 데이터 활용 | 태그 생성일(created_at) 필드 추가 + 태그 변경 이력 테이블 추가 |
+| 태그 검색 트래픽이 낮은 경우 | 인덱스 쓰기 비용을 줄이기 위해 두 번째 인덱스(`idx_post_tags_tag_post (tag_id, post_id)`)성능 측정 후 추가하는 전략도 가능하다. |
 
   </div>
 </details>
