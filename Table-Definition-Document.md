@@ -54,7 +54,7 @@
 | 6 | gender | ENUM('M', 'F') |  | 성별 | 허용값 제한으로 정합성 확보 |
 | 7 | height | SMALLINT |  | 키(cm) | TINYINT 경계값 리스크 회피 |
 | 8 | weight | SMALLINT |  | 몸무게(kg) | 키와 동일한 근거 |
-| 9 | enable_realtime_notification | BOOLEAN |  | 실시간 알림 동의 | 알림 생성 시 즉시 참조가 필요하므로 members에 포함, 탈퇴 시 실시간 알림 해제 |
+| 9 | enable_realtime_notification | BOOLEAN |  | 실시간 알림 동의 | 알림 생성 시 즉시 참조가 필요하므로 members에 포함, 탈퇴 시 실시간 알림 해제(OFF) |
 | 10 | created_at | DATETIME | nn | 생성일 | 감사/통계/약관 대응 |
 | 11 | updated_at | DATETIME | nn | 수정일 | 프로필 변경 추적, 캐시 무효화/동기화 근거 |
 | 12 | deleted_at | DATETIME |  | 탈퇴일 | 소프트 삭제 + 익명화 |
@@ -65,9 +65,10 @@
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `uk_members_oauth2_user_id (oauth2_user_id)` | 소셜 로그인 시 가장 빈번한 사용자 조회 경로 |
-| `uk_members_nickname (nickname)` | 닉네임 중복 검증, 닉네임 검색 최적화 |
-| `idx_members_notification_target (id, enable_realtime_notification)` | 실시간 알림 대상 검증 최적화 |
+| `uk_members_oauth2_user_id (oauth2_user_id)` | [정합성] oauth2_user_id 중복 방지. [조회] `WHERE oauth2_user_id=?` 기반 사용자 조회 최적화. |
+| `uk_members_nickname (nickname)` | [정합성] nickname 중복 방지. [조회] `WHERE nickname=?` 기반 사용자 검색/중복 검증 최적화. |
+
+실시간 알림 대상 여부를 빠르게 판단하기 위한 커버링 인덱스 `covering_idx_members_notification_target (id, enable_realtime_notification)`는, 클러스터드 인덱스(PK)를 통해 단건 조회 시 `enable_realtime_notification` 컬럼만 읽는 것과 비교해 유의미한 성능 차이가 발생할지는 불확실하다. 또한 현재 알림 전송은 단건 대상(알림 수신자 1명) 기준으로 동작하므로, 불필요한 쓰기 비용을 줄이기 위해 초기 설계에서는 제외하고, 운영 단계에서 트래픽 및 다건 필터링 패턴 발생 여부를 기준으로 선택적으로 적용할 예정이다.
 
 ## 5. 향후 확장성 고려
 
