@@ -1,9 +1,11 @@
+
 # 목차
+
 1. [CD 핵심 원칙](#cd-핵심-원칙)
-2. [CD 도구 선택](#cd-도구-선택)
+2. [CD 도구 선택](#cd툴-선택)
 3. [트리거 전략](#트리거-전략)
-4. [환경별 배포 전략 (Staging vs Production)](#환경별-배포-전략-staging-vs-production)
-5. [CD 실패 시 대응](#cd-실패-시-대응)
+4. [CD 실패 시 대응](#cd-실패-시-대응)
+5. [환경별 배포 전략 (Staging vs Production)](#환경별-배포-전략-staging-vs-production)
 6. [롤백 전략](#롤백-전략)
 7. [시크릿 관리](#시크릿-관리)
 8. [배포 검증](#배포-검증)
@@ -68,7 +70,7 @@ dev 브랜치 → main 브랜치 PR 생성 → CI 통과 → Merge → CD 자동
 - **자동화**: Merge 즉시 자동 배포 (수동 개입 최소화)
 - **단계적 배포**: dev → main 순서로 점진적 검증
 
-# CD 실패 시 대응 파이프라인
+# cd 실패 시 대응
 
 ## 2-1. CD 실패 흐름도
 ```
@@ -122,7 +124,7 @@ Merge 완료 → CD 실행 → 실패 → Discord 알림 → 원인 분석 → �
 **Discord 채널**:
 - `#deployments` → 배포 성공/실패 알림
 
-# Staging(dev) vs Production(main) 전략
+# 환경별 배포 전략 staging vs production
 
 ## 3-1. 환경별 특징
 
