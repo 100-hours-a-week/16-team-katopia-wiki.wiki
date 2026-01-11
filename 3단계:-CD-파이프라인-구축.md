@@ -151,70 +151,399 @@ dev 브랜치 → main 브랜치 Merge → Production 배포 → 실사용자 �
 
 # 롤백 전략
 
-## 4-1. 롤백이 필요한 상황
+---
+
+## 롤백 전략 개요
+
+배포 후 문제 발생 시 신속하게 이전 안정 버전으로 되돌리는 전략입니다. MVP 단계에서는 **간단하면서도 확실한 자동 롤백**과 **빠른 수동 롤백**을 병행합니다.
+
+### 롤백 시나리오 구분
+
+| 시나리오 | 감지 시점 | 대응 방식 | 목표 시간 |
+|---|---|---|---|
+| **배포 직후 실패** | 배포 후 0-5분 | 자동 롤백 | 1분 이내 |
+| **운영 중 장애** | 배포 후 5분+ | 수동 롤백 | 5분 이내 |
+
+---
+
+## 자동 롤백 (배포 직후 검증)
+
+배포 직후 자동으로 검증을 수행하고, 실패 시 즉시 이전 버전으로 롤백합니다.
+
+### 검증 단계 (3단계)
+
+```
+배포 완료 → 1단계: 프로세스 확인 → 2단계: 헬스체크 → 3단계: 스모크 테스트
+   ↓ 실패           ↓ 실패                ↓ 실패              ↓ 실패
+자동 롤백 ←────────────────────────────────────────────────
+```
+
+#### 1단계: 프로세스 레벨 검증 (10초)
+
+<details>
+<summary>코드 보기</summary>
+
+```yaml
+# systemd 프로세스 상태 확인
+- name: Process Check
+  run: |
+    ssh user@server << 'SSH'
+      sudo systemctl is-active --quiet spring || exit 1
+      sudo systemctl is-active --quiet nextjs || exit 1
+      sudo systemctl is-active --quiet mysql || exit 1
+    SSH
+```
+
+</details>
+
+**실패 시**: 프로세스가 시작되지 않음 → 즉시 롤백
+
+#### 2단계: 헬스체크 (30초)
+
+<details>
+<summary>코드 보기</summary>
+
+```yaml
+# 외부에서 서버 접근 가능 여부 확인
+- name: Health Check
+  run: |
+    max_attempts=10
+    attempt=0
+    
+    while [ $attempt -lt $max_attempts ]; do
+      # Spring 헬스체크
+      if curl -f https://${{ secrets.DOMAIN }}/actuator/health; then
+        echo "Health check passed"
+        exit 0
+      fi
+      attempt=$((attempt + 1))
+      sleep 3
+    done
+    
+    echo "Health check failed after 30 seconds"
+    exit 1
+```
+
+</details>
+
+**실패 시**: 
+- 서버 응답 없음
+- HTTP 5xx 에러
+- DB 연결 실패
+→ 즉시 롤백
+
+#### 3단계: 스모크 테스트 (1분)
+
+<details>
+<summary>코드 보기</summary>
+
+```yaml
+# 핵심 API 동작 확인
+- name: Smoke Test
+  run: |
+    BASE_URL=https://${{ secrets.DOMAIN }}
+    
+    # 1) 메인 페이지 접근
+    curl -fsS -I "$BASE_URL/" > /dev/null || exit 1
+    
+    # 2) 피드 목록 조회 (DB Read)
+    response=$(curl -fsS "$BASE_URL/api/feeds?size=1")
+    echo "$response" | jq -e '.data' > /dev/null || exit 1
+    
+    # 3) 로그인 API 확인
+    curl -fsS -I "$BASE_URL/api/auth/login" > /dev/null || exit 1
+    
+    echo "Smoke tests passed"
+```
+
+</details>
+
+**실패 시**: 
+- 핵심 API 응답 없음
+- DB 읽기/쓰기 실패
+→ 즉시 롤백
+
+### 자동 롤백 실행
+
+<details>
+<summary>코드 보기</summary>
+
+```yaml
+# 롤백 Job (검증 실패 시 자동 실행)
+rollback:
+  needs: [deploy]
+  if: failure()
+  runs-on: ubuntu-latest
+  
+  steps:
+    - name: Rollback to Previous Version
+      run: |
+        ssh user@${{ secrets.EC2_HOST }} << 'SSH'
+          # 이전 버전으로 복구
+          cd /home/ec2-user/spring
+          cp backup/previous.jar current.jar
+          sudo systemctl restart spring
+          
+          cd /home/ec2-user/nextjs
+          tar -xzf backup/previous.tgz
+          sudo systemctl restart nextjs
+        SSH
+    
+    - name: Verify Rollback
+      run: |
+        sleep 10
+        curl -f https://${{ secrets.DOMAIN }}/actuator/health
+    
+    - name: Notify Rollback
+      env:
+        DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      run: |
+        payload=$(jq -n \
+          --arg content "🔄 **자동 롤백 완료**
+        배포 환경: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Staging' }}
+        PR: #${{ github.event.pull_request.number }}
+        사유: 배포 후 검증 실패
+        Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+          '{content: $content}')
+        
+        curl -H "Content-Type: application/json" \
+          -d "$payload" \
+          "$DISCORD_WEBHOOK_URL"
+```
+
+</details>
+
+### 자동 롤백 트리거 조건
+
+| 검증 단계 | 실패 조건 | 롤백 여부 |
+|---|---|---|
+| **프로세스 확인** | systemd 프로세스 inactive | ✅ 자동 롤백 |
+| **헬스체크** | 30초 내 응답 없음 | ✅ 자동 롤백 |
+| **헬스체크** | HTTP 5xx 에러 | ✅ 자동 롤백 |
+| **헬스체크** | DB 연결 실패 | ✅ 자동 롤백 |
+| **스모크 테스트** | 핵심 API 실패 | ✅ 자동 롤백 |
+| **스모크 테스트** | DB 읽기/쓰기 실패 | ✅ 자동 롤백 |
+
+---
+
+## 수동 롤백 (운영 중 장애)
+
+배포 후 시간이 지나 발생하는 문제는 수동으로 판단하고 롤백합니다.
+
+### 수동 롤백이 필요한 상황
 
 | 상황 | 예시 | 롤백 결정 |
 |---|---|---|
-| **배포 직후 크래시** | 애플리케이션 시작 실패 | 즉시 롤백 |
-| **주요 기능 장애** | 로그인 불가, 결제 실패 | 즉시 롤백 |
-| **성능 급격한 저하** | 응답 시간 3초 → 30초 | 즉시 롤백 |
-| **데이터 무결성 문제** | DB 데이터 손상 | 즉시 롤백 + DB 복구 |
-| **경미한 버그** | UI 깨짐, 오타 | 핫픽스 또는 다음 배포에서 수정 |
+| **주요 기능 장애** | 로그인 불가, 이미지 업로드 실패 | 즉시 롤백 |
+| **성능 급격 저하** | 응답 시간 1초 → 10초 | 즉시 롤백 |
+| **데이터 무결성 문제** | 잘못된 데이터 저장 | 즉시 롤백 + DB 복구 |
+| **경미한 버그** | UI 깨짐, 오타 | 핫픽스 또는 다음 배포 |
 
-## 4-2. 롤백 방법
+### 수동 롤백 방법
 
-**방법 1: 이전 커밋으로 롤백**
+#### 방법 1: Git Revert + 자동 재배포 (권장)
 
-1. main 브랜치에서 이전 커밋으로 revert
-2. PR 생성 및 긴급 Merge (Branch Protection 임시 해제 가능)
-3. CD 자동 실행으로 이전 버전 배포
+<details>
+<summary>명령어 보기</summary>
 
-**방법 2: 서버에서 직접 롤백**
+```bash
+# 1. 문제가 있는 커밋 revert
+git revert HEAD --no-edit
+git push origin main  # 또는 dev
 
-1. 서버 접속
-2. 이전 버전 파일로 교체
-3. 서비스 재시작
-4. 헬스체크 확인
+# 2. GitHub Actions가 자동으로 이전 버전 재배포
+# 3. Discord에서 배포 완료 알림 확인
+```
 
-## 4-3. 롤백 프로세스
+</details>
 
-**단계별 롤백 진행**:
+**장점**: Git 히스토리 보존, 자동화된 재배포, 안전함  
+**단점**: CI/CD 파이프라인 시간 소요 (약 5-10분)
 
-1. **장애 감지**
+#### 방법 2: 서버 직접 롤백 (긴급)
+
+<details>
+<summary>명령어 보기</summary>
+
+```bash
+# 1. 서버 접속
+ssh ec2-user@ktb-rian.com
+
+# 2. Spring 롤백
+cd /home/ec2-user/spring
+sudo systemctl stop spring
+cp backup/previous.jar current.jar
+sudo systemctl start spring
+sudo systemctl status spring
+
+# 3. Next.js 롤백
+cd /home/ec2-user/nextjs
+sudo systemctl stop nextjs
+tar -xzf backup/previous.tgz
+sudo systemctl start nextjs
+sudo systemctl status nextjs
+
+# 4. 헬스체크 확인
+curl https://ktb-rian.com/actuator/health
+curl -I https://ktb-rian.com/
+```
+
+</details>
+
+**장점**: 매우 빠름 (1-2분)  
+**단점**: Git 히스토리와 불일치, 수동 작업 필요
+
+### 수동 롤백 프로세스
+
+```
+1. 장애 감지
    - 모니터링 알림 또는 사용자 제보
    - Discord #deployments 채널 확인
-
-2. **영향 범위 평가**
-   - 주요 기능 동작 여부 확인
-   - 사용자 수 확인
-
-3. **롤백 결정**
-   - 심각도 판단 (즉시 롤백 or 핫픽스)
-   - 팀원과 Discord에서 신속 협의
-
-4. **롤백 실행**
-   - 이전 커밋으로 롤백 하거나 서버에서 직접 롤백을 진행합니다.
-   - 실행 시간: 5분 이내 목표
-
-5. **검증**
+   ↓
+2. 영향 범위 평가
+   - 주요 기능 동작 여부 (로그인, 피드 조회, 게시)
+   - 사용자 수 및 영향도 파악
+   ↓
+3. 롤백 결정 (Discord에서 신속 협의)
+   - 심각한 장애: 즉시 롤백 (방법 2)
+   - 경미한 버그: 핫픽스 또는 다음 배포
+   ↓
+4. 롤백 실행
+   - 긴급: 서버 직접 롤백 (1-2분)
+   - 일반: Git revert + 재배포 (5-10분)
+   ↓
+5. 검증
    - 헬스체크 통과 확인
    - 주요 기능 동작 확인
    - 사용자 접근 가능 확인
-
-6. **사후 처리**
+   ↓
+6. 사후 처리
    - 원인 분석 및 문서화
    - 재발 방지책 수립
    - 다음 스크럼에서 회고
+```
 
-## 4-4. 롤백 예방 전략
+### 롤백 후 Discord 알림
 
-**배포 전 체크리스트**:
+```
+🔄 **수동 롤백 완료**
 
+**배포 환경**: Production
+**롤백 방법**: Git revert (또는 서버 직접 롤백)
+**롤백 사유**: 로그인 API 500 에러
+**롤백 시간**: 3분
+**현재 상태**: ✅ 정상 동작 중
+
+**담당자**: @jayoon
+**원인 분석**: 진행 중
+```
+
+---
+
+## 롤백 예방 전략
+
+### 배포 전 체크리스트
+
+<details>
+<summary>체크리스트 보기</summary>
+
+```markdown
+## Staging 배포 전
+- [ ] 로컬에서 충분히 테스트했는가?
+- [ ] 환경 변수 변경사항이 있는가?
+- [ ] DB 마이그레이션이 포함되어 있는가?
+
+## Production 배포 전
 - [ ] Staging 환경에서 충분히 테스트했는가?
-- [ ] DB 마이그레이션이 있다면 롤백 스크립트도 준비했는가?
-- [ ] 환경 변수 변경사항을 확인했는가?
+- [ ] 주요 기능이 모두 정상 동작하는가?
+- [ ] DB 마이그레이션 롤백 스크립트를 준비했는가?
 - [ ] 이전 버전 백업이 존재하는가?
-- [ ] 배포 시간이 적절한가? (트래픽이 낮은 시간대)
+- [ ] 팀원에게 배포 사실을 공유했는가?
+```
+
+</details>
+
+### 백업 전략
+
+<details>
+<summary>코드 보기</summary>
+
+```bash
+# 배포 전 자동 백업 (CD 파이프라인에 포함)
+- name: Backup Current Version
+  run: |
+    ssh user@server << 'SSH'
+      # Spring 백업
+      cd /home/ec2-user/spring
+      mkdir -p backup
+      cp current.jar backup/previous.jar
+      
+      # Next.js 백업
+      cd /home/ec2-user/nextjs
+      tar -czf backup/previous.tgz \
+        --exclude=node_modules \
+        --exclude=.next/cache \
+        .
+      
+      # 백업 보관 (최근 5개만)
+      ls -t backup/*.jar | tail -n +6 | xargs rm -f
+      ls -t backup/*.tgz | tail -n +6 | xargs rm -f
+    SSH
+```
+
+</details>
+
+### 단계적 배포 전략
+
+```
+feature 브랜치
+    ↓
+dev 브랜치 (Staging 배포)
+    ↓
+충분한 테스트
+    ↓
+main 브랜치 (Production 배포)
+```
+
+**핵심**: Staging에서 충분히 검증 후 Production 배포
+
+---
+
+## 롤백 관련 FAQ
+
+### Q1. 자동 롤백이 실패하면?
+A. GitHub Actions의 롤백 Job이 실패하면 Discord 알림이 가고, 서버 직접 롤백(방법 2)으로 긴급 복구합니다.
+
+### Q2. DB 마이그레이션이 포함된 배포는?
+A. 롤백 시 DB도 함께 롤백해야 하므로:
+- 배포 전에 DB 롤백 스크립트 필수 준비
+- 가능하면 하위 호환성 유지 (컬럼 추가만 하고 삭제는 나중에)
+- Production 배포 전 Staging에서 마이그레이션 충분히 테스트
+
+### Q3. 롤백 후 다시 배포하려면?
+A. 
+1. 원인 파악 및 수정
+2. 로컬 테스트
+3. dev 브랜치에 PR → Staging 배포 → 검증
+4. main 브랜치에 PR → Production 배포
+
+### Q4. 배포 중 문제가 생기면?
+A. 배포 단계에서 실패하면 자동으로 이전 버전이 유지됩니다. 새 버전이 완전히 배포된 후에만 교체됩니다.
+
+---
+
+## 롤백 성공 기준
+
+### 자동 롤백 성공
+- ✅ 헬스체크 통과
+- ✅ 스모크 테스트 통과
+- ✅ Discord 알림 정상 발송
+
+### 수동 롤백 성공
+- ✅ 5분 이내 복구 완료
+- ✅ 주요 기능 정상 동작
+- ✅ 사용자 접근 가능
+- ✅ 팀원 공유 완료
 
 # 시크릿 관리
 
