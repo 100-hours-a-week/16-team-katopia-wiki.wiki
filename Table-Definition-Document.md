@@ -236,7 +236,8 @@ ERD 관점에서 `member_styles`는 `members`에 종속되는 값(사용자가 �
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
 | 식별/비식별 관계 | 비식별 관계 | `member_styles`는 사용자에 종속되며, PK가 `member_id`를 포함(사용자 없이는 레코드 존재 불가) |
-| 식별키 | 대리키(id), 복합 유니크 제약(member_id, style) | 관계 자체가 의미를 가지며, 동일 사용자의 동일 스타일 중복을 DB 레벨에서 원천 차단 |
+| 식별키 | 대리키(id),
+복합 유니크 제약(member_id, style) | 관계 자체가 의미를 가지며, 동일 사용자의 동일 스타일 중복을 DB 레벨에서 원천 차단 |
 | JPA 대리키 | Y | JPA 개발 편의성을 고려해 대리키(id) 사용 |
 | 연관관계 | members(1) : member_styles(N) | 한 사용자은 여러 스타일을 가질 수 있음(단, 최대 2개는 서비스 정책) |
 
@@ -268,14 +269,14 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 | No | 컬럼 | 타입 | 제약 | 설명 | 설계 근거 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | id | BIGINT | pk, nn | 식별자 | JPA 개발 편의성을 고려해 대리키(id) 사용 |
-| 2 | member_id | BIGINT | fk, nn | 사용자 ID | 조회 패턴이 사용자 기준(`WHERE member_id=?`)이므로 선두 키로 적합. FK로 관계 정합성 보장 |
+| 2 | member_id | BIGINT | fk, nn | 사용자 ID | style 중복 등록 방지. |
 | 3 | style | STYLE_TYPE(ENUM) | nn | 선호 스타일 | 고정된 도메인 값만 허용하여 데이터 정합성 확보. 문자열 자유 입력 대비 오류/오타 제거 |
 
 ## 4. 인덱스 정의 및 근거
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_style_member (style, member_id)` | 스타일 기반의 추천 친구 조회 최적화 |
+| `idx_member_styles_style (style)` | [조회] `WHERE style=?` 기반 유사 스타일 사용자 검색 |
 
 ## 5. 향후 확장성 고려
 
