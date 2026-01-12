@@ -850,9 +850,6 @@ jobs:
             # 4) 서비스 시작
             sudo systemctl start nextjs
             
-            echo "서비스 시작 대기 (10초)..."
-            sleep 10
-            
             echo "✅ 배포 완료"
           SSH
       
@@ -1050,9 +1047,6 @@ jobs:
             
             # 3) 서비스 시작
             sudo systemctl start spring
-            
-            echo "서비스 시작 대기 (15초)..."
-            sleep 15
             
             echo "✅ 배포 완료"
           SSH
