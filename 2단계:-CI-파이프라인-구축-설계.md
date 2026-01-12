@@ -398,7 +398,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
     on:
       pull_request:
         branches: ["main"]
-        types: [opened, synchronize, reopened, ready_for_review]
+        types: [opened, synchronize]
     
     concurrency:
       group: ci-prod-spring-${{ github.event.pull_request.number }}
@@ -537,7 +537,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
     on:
       pull_request:
         branches: ["main"]
-        types: [opened, synchronize, reopened, ready_for_review]
+        types: [opened, synchronize]
     
     concurrency:
       group: ci-prod-spring-${{ github.event.pull_request.number }}
