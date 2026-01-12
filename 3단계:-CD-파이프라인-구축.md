@@ -829,22 +829,6 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
       
-      # 빌드 아티팩트 다운로드 (CI에서 빌드된 파일)
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: nextjs-build
-          path: ./
-      
-      # 빌드 아티팩트를 EC2에 업로드
-      - name: Upload build artifact to EC2
-        shell: bash
-        run: |
-          echo "빌드 아티팩트를 EC2에 업로드 중..."
-          scp -i ~/.ssh/id_rsa nextjs.tgz \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ec2-user/
-          echo "✅ 업로드 완료"
-      
       # 배포 준비(Port Switching)
       - name: Deploy (Port Switching)
         id: depl
@@ -1135,23 +1119,7 @@ jobs:
             echo "❌ 메모리 사용량 ${MEMORY_USAGE}% >= 70%, 배포를 중단합니다"
             exit 1
           fi
-          
-      # 빌드 아티팩트 다운로드 (CI에서 빌드된 파일)
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: nextjs-build
-          path: ./
-      
-      # 빌드 아티팩트를 EC2에 업로드
-      - name: Upload build artifact to EC2
-        shell: bash
-        run: |
-          echo "빌드 아티팩트를 EC2에 업로드 중..."
-          scp -i ~/.ssh/id_rsa nextjs.tgz \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ec2-user/
-          echo "✅ 업로드 완료"
-          
+        
       # 배포 준비(Port Switching)
       - name: Deploy (Port Switching)
         id: depl
@@ -1540,22 +1508,6 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
       
-      # 빌드 아티팩트 다운로드 (CI에서 빌드된 파일)
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: spring-build
-          path: ./
-      
-      # 빌드 아티팩트를 EC2에 업로드
-      - name: Upload build artifact to EC2
-        shell: bash
-        run: |
-          echo "빌드 아티팩트를 EC2에 업로드 중..."
-          scp -i ~/.ssh/id_rsa spring.tgz \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ec2-user/
-          echo "✅ 업로드 완료"
-      
       # 배포 준비(Port Switching)
       - name: Deploy (Port Switching)
         id: deploy
@@ -1843,22 +1795,7 @@ jobs:
             echo "❌ 메모리 사용량 ${MEMORY_USAGE}% >= 70%, 배포를 중단합니다"
             exit 1
           fi
-          
-      # 빌드 아티팩트 다운로드 (CI에서 빌드된 파일)
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: spring-build
-          path: ./
-      
-      # 빌드 아티팩트를 EC2에 업로드
-      - name: Upload build artifact to EC2
-        shell: bash
-        run: |
-          echo "빌드 아티팩트를 EC2에 업로드 중..."
-          scp -i ~/.ssh/id_rsa spring.tgz \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ec2-user/
-          echo "✅ 업로드 완료"
+        
       
       # 배포 준비 및 새 버전 시작
       - name: Deploy (Port Switching) - Prepare and Start
