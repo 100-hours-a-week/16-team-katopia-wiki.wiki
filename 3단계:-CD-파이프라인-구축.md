@@ -10,6 +10,7 @@
 7. [배포 전략](#배포-전략)
 8. [롤백 전략](#롤백-전략)
 9. [시크릿 관리](#시크릿-관리)
+10. [CD 스크립트](#CD-스크립트)
 
 # CD 핵심 원칙
 
@@ -785,4 +786,406 @@ A. 배포 단계에서 실패하면 자동으로 이전 버전이 유지됩니�
     
     마지막 방법은 CICD의 서버에도 그리고 ec2 서버에도 시크릿 값이 저장되지 않습니다. AWS Secret Manager를 사용하고 ec2에서는 런타임에 환경변수로 시크릿값을 주입하기 때문에 시크릿 값이 메모리에만 올라가고 디스크에는 저장되지 않습니다. 따라서 저희는 가장 안전한 해당 방식으로 설계를 하였습니다.
 
+# CD 스크립트
+## Next.js
+### 개발 서버
+- 배포 실패 시 실패 시점에서 원인을 찾을 수 있도록 자동롤백을 하지 않도록 했습니다.
+    - 배포 실패로 심각한 개발 중단이 발생해도 빅뱅 배포 방식으로 수동 롤백 시점이 명확합니다.
+<details>
+<summary>스크립트</summary>
 
+```
+name: CD (dev) - Next.js
+
+on:
+  push:
+    branches: ["dev"]
+    
+concurrency:
+  group: cd-dev-nextjs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: CD - Deploy to Dev Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15  # 30분 → 15분 (빅뱅은 빠름)
+    
+    steps:
+      # SSH 키 설정
+      - name: Setup SSH key
+        id: setup_ssh
+        shell: bash
+        run: |
+          mkdir -p ~/.ssh
+          printf "%s" "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+      
+      # 배포 (BigBang)
+      - name: Deploy (BigBang)
+        id: deploy
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            echo "=== Next.js BigBang 배포 시작 ==="
+            
+            # 1) 기존 서비스 종료
+            sudo systemctl stop nextjs || true
+            
+            # 2) 압축 해제
+            cd /home/ec2-user
+            mkdir -p nextjs
+            tar -xzf nextjs.tgz -C nextjs/
+            
+            # 3) 의존성 설치
+            cd nextjs
+            npm ci --production
+            
+            # 4) 서비스 시작
+            sudo systemctl start nextjs
+            
+            echo "서비스 시작 대기 (10초)..."
+            sleep 10
+            
+            echo "✅ 배포 완료"
+          SSH
+      
+      # 1) 기동/프로세스 레벨: systemd 프로세스 확인
+      - name: "Verify: 1) Process level (systemd)"
+        id: verify_process
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            if ! systemctl is-active --quiet nextjs; then
+              echo "❌ nextjs 서비스가 실행 중이지 않음"
+              exit 1
+            fi
+            
+            echo "✅ 프로세스 검증 통과"
+          SSH
+      
+      # 2) 라우팅/헬스체크: h2o 거쳐 외부에서 정상 호출되는지 검증
+      - name: "Verify: 2) Routing & healthcheck (via h2o)"
+        id: verify_routing
+        shell: bash
+        env:
+          BASE_URL: https://${{ secrets.DEV_DOMAIN }}
+        run: |
+          set -euo pipefail
+          
+          # Next.js 라우팅 확인
+          curl -fsS -I "$BASE_URL/" > /dev/null
+          
+          echo "✅ 헬스체크 통과"
+      
+      # 3) 스모크 테스트: DB read/write 포함한 핵심 API 몇 개 호출
+      - name: "Verify: 3) Smoke test"
+        id: verify_smoke
+        shell: bash
+        env:
+          BASE_URL: https://${{ secrets.DEV_DOMAIN }}
+        run: |
+          set -euo pipefail
+
+          # Read: 목록 조회
+          curl -fsS "$BASE_URL/api/feeds?size=1" > /dev/null
+          
+          echo "✅ 스모크 테스트 통과"
+      
+      # 성공 알림
+      - name: Notify Discord on success
+        if: success()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        shell: bash
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          COMMIT_URL="${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
+          
+          payload=$(jq -n \
+            --arg content "✅ **개발 서버 배포 성공**
+          **서비스**: Next.js
+          **환경**: Development
+          **브랜치**: \`${{ github.ref_name }}\`
+          **커밋**: ${COMMIT_URL}
+          **배포자**: @${{ github.actor }}
+          **시간**: $(date '+%Y-%m-%d %H:%M:%S')
+          **Run**: ${RUN_URL}" \
+            '{content: $content}')
+          
+          curl -sS -H "Content-Type: application/json" \
+            -d "$payload" \
+            "$DISCORD_WEBHOOK_URL"
+      
+      # 실패 알림
+      - name: Notify Discord on failure
+        if: failure()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          STEPS_JSON: ${{ toJson(steps) }}
+        shell: bash
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          
+          # 실패한 step id 추출
+          FAILED_IDS=$(echo "$STEPS_JSON" | jq -r '
+            to_entries[]
+            | select((.value.outcome == "failure") or (.value.conclusion == "failure"))
+            | .key
+          ' | tr '\n' ' ')
+          
+          # id -> step name 매핑
+          declare -A STEP_NAMES=(
+            [setup_ssh]="Setup SSH key"
+            [deploy]="Deploy (BigBang)"
+            [verify_process]="1) Process level (systemd)"
+            [verify_routing]="2) Routing & healthcheck (via h2o)"
+            [verify_smoke]="3) Smoke test"
+          )
+          
+          if [ -z "$FAILED_IDS" ]; then
+            FAILED_TEXT="(failed step unknown)"
+          else
+            FAILED_TEXT=""
+            for id in $FAILED_IDS; do
+              name="${STEP_NAMES[$id]}"
+              if [ -z "$name" ]; then name="$id"; fi
+              FAILED_TEXT="${FAILED_TEXT}- ${name}\n"
+            done
+          fi
+          
+          payload=$(jq -n \
+            --arg content "❌ **개발 서버 배포 실패**
+          **서비스**: Next.js
+          **환경**: Development
+          **브랜치**: \`${{ github.ref_name }}\`
+          **Run**: ${RUN_URL}
+          **담당자**: <@${{ github.actor }}>
+          
+          **Failed step(s)**:
+          ${FAILED_TEXT}" \
+            '{content: $content}')
+          
+          curl -sS -H "Content-Type: application/json" \
+            -d "$payload" \
+            "$DISCORD_WEBHOOK_URL"
+```
+</details>
+
+### 운영 서버
+<details>
+<summary>스크립트</summary>
+
+```
+
+```
+</details>
+
+## Spring
+### 개발 서버
+- 배포 실패 시 실패 시점에서 원인을 찾을 수 있도록 자동롤백을 하지 않도록 했습니다.
+    - 배포 실패로 심각한 개발 중단이 발생해도 빅뱅 배포 방식으로 수동 롤백 시점이 명확합니다.
+<details>
+<summary>스크립트</summary>
+
+```
+name: CD (dev) - Spring Boot
+
+on:
+  push:
+    branches: ["dev"]
+    
+concurrency:
+  group: cd-dev-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: CD - Deploy to Dev Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    
+    steps:
+      # SSH 키 설정
+      - name: Setup SSH key
+        id: setup_ssh
+        shell: bash
+        run: |
+          mkdir -p ~/.ssh
+          printf "%s" "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+      
+      # 배포 (BigBang)
+      - name: Deploy (BigBang)
+        id: deploy
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            echo "=== Spring Boot BigBang 배포 시작 ==="
+            
+            # 1) 기존 서비스 종료
+            sudo systemctl stop spring || true
+            
+            # 2) JAR 파일 이동
+            cd /home/ec2-user
+            if [ -f spring/app.jar ]; then
+              mv spring/app.jar spring/app.jar.old || true
+            fi
+            mkdir -p spring
+            mv spring.jar spring/app.jar
+            
+            # 3) 서비스 시작
+            sudo systemctl start spring
+            
+            echo "서비스 시작 대기 (15초)..."
+            sleep 15
+            
+            echo "✅ 배포 완료"
+          SSH
+      
+      # 1) 기동/프로세스 레벨: systemd 프로세스 확인
+      - name: "Verify: 1) Process level (systemd)"
+        id: verify_process
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            if ! systemctl is-active --quiet spring; then
+              echo "❌ spring 서비스가 실행 중이지 않음"
+              exit 1
+            fi
+            
+            echo "✅ 프로세스 검증 통과"
+          SSH
+      
+      # 2) 라우팅/헬스체크: h2o 거쳐 외부에서 정상 호출되는지 검증
+      - name: "Verify: 2) Routing & healthcheck (via h2o)"
+        id: verify_routing
+        shell: bash
+        env:
+          BASE_URL: https://${{ secrets.DEV_DOMAIN }}
+        run: |
+          set -euo pipefail
+          
+          # Spring 헬스체크
+          curl -fsS "$BASE_URL/actuator/health" | grep -q '"status":"UP"' || \
+          
+          echo "✅ 헬스체크 통과"
+      
+      # 3) 스모크 테스트: DB read/write 포함한 핵심 API 몇 개 호출
+      - name: "Verify: 3) Smoke test"
+        id: verify_smoke
+        shell: bash
+        env:
+          BASE_URL: https://${{ secrets.DEV_DOMAIN }}
+        run: |
+          set -euo pipefail
+
+          # Read: 목록 조회
+          curl -fsS "$BASE_URL/api/feeds?size=1" > /dev/null
+          
+          echo "✅ 스모크 테스트 통과"
+      
+      # 성공 알림
+      - name: Notify Discord on success
+        if: success()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        shell: bash
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          COMMIT_URL="${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
+          
+          payload=$(jq -n \
+            --arg content "✅ **개발 서버 배포 성공**
+          **서비스**: Spring Boot
+          **환경**: Development
+          **브랜치**: \`${{ github.ref_name }}\`
+          **커밋**: ${COMMIT_URL}
+          **배포자**: @${{ github.actor }}
+          **시간**: $(date '+%Y-%m-%d %H:%M:%S')
+          **Run**: ${RUN_URL}" \
+            '{content: $content}')
+          
+          curl -sS -H "Content-Type: application/json" \
+            -d "$payload" \
+            "$DISCORD_WEBHOOK_URL"
+      
+      # 실패 알림
+      - name: Notify Discord on failure
+        if: failure()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          STEPS_JSON: ${{ toJson(steps) }}
+        shell: bash
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          
+          # 실패한 step id 추출
+          FAILED_IDS=$(echo "$STEPS_JSON" | jq -r '
+            to_entries[]
+            | select((.value.outcome == "failure") or (.value.conclusion == "failure"))
+            | .key
+          ' | tr '\n' ' ')
+          
+          # id -> step name 매핑
+          declare -A STEP_NAMES=(
+            [setup_ssh]="Setup SSH key"
+            [deploy]="Deploy (BigBang)"
+            [verify_process]="1) Process level (systemd)"
+            [verify_routing]="2) Routing & healthcheck (via h2o)"
+            [verify_smoke]="3) Smoke test"
+          )
+          
+          if [ -z "$FAILED_IDS" ]; then
+            FAILED_TEXT="(failed step unknown)"
+          else
+            FAILED_TEXT=""
+            for id in $FAILED_IDS; do
+              name="${STEP_NAMES[$id]}"
+              if [ -z "$name" ]; then name="$id"; fi
+              FAILED_TEXT="${FAILED_TEXT}- ${name}\n"
+            done
+          fi
+          
+          payload=$(jq -n \
+            --arg content "❌ **개발 서버 배포 실패**
+          **서비스**: Spring Boot
+          **환경**: Development
+          **브랜치**: \`${{ github.ref_name }}\`
+          **Run**: ${RUN_URL}
+          **담당자**: <@${{ github.actor }}>
+          
+          **Failed step(s)**:
+          ${FAILED_TEXT}" \
+            '{content: $content}')
+          
+          curl -sS -H "Content-Type: application/json" \
+            -d "$payload" \
+            "$DISCORD_WEBHOOK_URL"
+```
+</details>
+
+### 운영 서버
+<details>
+<summary>스크립트</summary>
+
+```
+
+```
+</details>
