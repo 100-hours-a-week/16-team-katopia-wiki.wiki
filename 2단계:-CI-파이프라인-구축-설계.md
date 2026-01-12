@@ -1084,3 +1084,153 @@ dev 순서 : main 브랜치 pr → 빌드 툴 캐시 → 정적 분석 → 테�
     - Artifacts에 리포트가 생성됩니다.    
 3. **빌드 및 패키징 (Build )**:
     - `npm run build` 실행 (Next.js 최적화 빌드 수행).
+
+# Feature 브랜치 전략
+
+feature 브랜치는 이후 기능이 완성된 후 main, dev 브랜치와 병합해야 합니다. 이때 코드상의 문제가 많이 발생하면 pr이 어려워지고 이미 기능이 완성된 코드이기 때문에 수정하기도 번거롭습니다. 따라서 저희는 feature 브랜치에 최소한의 CI를 설정하여 이후 PR 과정을 원활히 진행할 수 있게 하였습니다. 
+
+feature 브랜치 CI 순서 : feature push → 정적 파일 분석 → 빌드 여부 확인
+
+### Spring
+
+<details>
+<summary>script</summary>
+
+```yaml
+name: CI (feature) - Spring (Checkstyle/SpotBugs/Test/Build)
+
+on:
+  push:
+    branches:
+      - "feature/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 21 (+ Gradle cache)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle-wrapper.properties
+            gradle.properties
+            settings.gradle*
+
+      - name: Grant execute permission to gradlew
+        run: chmod +x ./gradlew
+        # 모노레포면 아래처럼 변경:
+        # working-directory: backend
+
+      - name: Static analysis + Test + Build (no artifact upload)
+        run: |
+          ./gradlew \
+            checkstyleMain checkstyleTest \
+            spotbugsMain spotbugsTest \
+            test \
+            bootJar \
+            --no-daemon
+```
+</details>
+
+### Nextjs
+
+
+<details>
+<summary>script</summary>
+
+```yaml
+name: CI (feature) - Next.js (Static checks + Build)
+
+on:
+  push:
+    branches:
+      - "feature/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-feature-next-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node.js 20 (+ npm cache)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            # 모노레포면 예: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        # 모노레포면 아래 주석 해제:
+        # working-directory: frontend
+
+      # Next.js 빌드 캐시(선택): CI 속도 개선용, 산출물 저장 아님
+      - name: Cache Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-nextcache-${{ hashFiles('package-lock.json') }}-${{ hashFiles('**/*.[jt]s', '**/*.[jt]sx', '**/*.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nextcache-${{ hashFiles('package-lock.json') }}-
+            ${{ runner.os }}-nextcache-
+        # 모노레포면:
+        # path: frontend/.next/cache
+
+      # 2) 코드 분석 4종: TypeScript / ESLint / Prettier / npm audit
+      - name: TypeScript typecheck
+        id: ts_typecheck
+        run: npx tsc --noEmit
+        # working-directory: frontend
+
+      - name: ESLint
+        id: eslint
+        run: npm run lint
+        # working-directory: frontend
+
+      - name: Prettier (check)
+        id: prettier_check
+        run: npx prettier --check .
+        # working-directory: frontend
+
+      - name: npm audit (high+)
+        id: npm_audit
+        run: npm audit --audit-level=high
+        # working-directory: frontend
+
+      # 3) 빌드 성공 여부만 확인 (산출물 업로드 X)
+      - name: Build
+        id: build
+        run: npm run build
+        # working-directory: frontend
+```
+</details>
