@@ -190,7 +190,7 @@ Access Token은 서버에 저장하지 않고 서명/만료 검증으로 처리�
 | 4 | created_at | DATETIME | nn | 발급 시각(=issued_at) | 세션 발급 시점 기반 조회/관리(내 기기, 보안 감사) 및 디버깅에 필요 |
 | 5 | expires_at | DATETIME | nn | 만료 시각 | 만료 검증 + 배치 정리 기준. JWT 파싱에만 의존하지 않고 DB 기준으로도 만료 관리 가능 |
 | 6 | revoked_at | DATETIME |  | 폐기 시각 | RTR에서 rotate 시 이전 토큰을 즉시 폐기. 폐기 토큰 재사용 요청을 차단하는 기준 |
-| 7 | device_id |  | nn | 접속 기기 고유 식별자 | 다중 디바이스 식별을 위해 HTTP fingerprint 들의 데이터를 정규화 및 SHA 256 해싱  |
+| 7 | device_id | VARCHAR(255) | nn | 접속 기기 고유 식별자 | 다중 디바이스 식별을 위해 HTTP fingerprint 들의 데이터를 정규화 및 SHA 256 해싱  |
 
 ## 4. 인덱스 정의 및 근거
 
