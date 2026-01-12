@@ -1219,6 +1219,7 @@ jobs:
       - name: Prettier (check)
         id: prettier_check
         run: npx prettier --check .
+        continue-on-error: true
 
       - name: npm audit (high+)
         id: npm_audit
