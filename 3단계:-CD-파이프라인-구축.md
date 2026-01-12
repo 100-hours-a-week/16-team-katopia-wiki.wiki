@@ -794,7 +794,7 @@ A. 배포 단계에서 실패하면 자동으로 이전 버전이 유지됩니�
 <details>
 <summary>스크립트</summary>
 
-```
+```YAML
 name: CD (dev) - Next.js
 
 on:
@@ -984,7 +984,7 @@ jobs:
 <details>
 <summary>스크립트</summary>
 
-```
+```YAML
 
 ```
 </details>
@@ -996,7 +996,7 @@ jobs:
 <details>
 <summary>스크립트</summary>
 
-```
+```YAML
 name: CD (dev) - Spring Boot
 
 on:
@@ -1185,7 +1185,7 @@ jobs:
 <details>
 <summary>스크립트</summary>
 
-```
+```YAML
 
 ```
 </details>
