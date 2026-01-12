@@ -778,7 +778,8 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
 | 식별/비식별 관계 | 비식별 관계 | JPA 개발 편의성을 고려해 대리키(id) 사용 |
-| 식별키 | 대리키(id), 복합 유니크 제약: (member_id, post_id) | “누가 어떤 게시글을 북마크했는가”가 행의 정체성. 별도 id는 도메인적으로 의미가 약함 |
+| 식별키 | 대리키(id), 
+복합 유니크 제약: (member_id, post_id) | “누가 어떤 게시글을 북마크했는가”가 행의 정체성. 별도 id는 도메인적으로 의미가 약함 |
 | JPA 대리키 | Y | JPA 개발 편의성을 고려해 대리키(id) 사용 |
 | 연관관계 | members(1) : post_bookmarks(N), posts(1) : post_bookmarks(N) | 한 회원은 여러 게시글을 북마크할 수 있고, 하나의 게시글은 여러 회원에게 북마크될 수 있음 |
 
@@ -800,7 +801,10 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_post_bookmarks (member_id, post_id)` | 중복 북마크 방지 및 조회 최적화 |
+| `uidx_post_bookmarks_member_post (member_id, post_id)` | [정합성] 동일 회원-게시글 북마크 중복 삽입 방지. [조회] `WHERE member_id=? AND post_id=?` 기반으로 북마크 존재 여부 확인 최적화 |
+| `idx_post_bookmarks_member_created (member_id, created_at)` | [조회] 마이프로필에서 `WHERE member_id=? ORDER BY created_at DESC` 기반 북마크 목록 최신순 조회 최적화. |
+
+북마크 목록 조회뿐 아니라 게시글 상세 화면에서 “북마크 여부”를 표시해야 하므로, `post_bookmarks`에 `(member_id, post_id)` 복합 인덱스를 적용했다. 해당 기능은 `WHERE member_id=? AND post_id=?`로 존재 여부만 판단하며 `SELECT 1`/`EXISTS` 형태로 조회하면 테이블 본문 접근 없이 인덱스만으로 결과를 반환할 수 있어(커버링 인덱스) 북마크 여부 검증을 최적화한다.
 
 ## 5. 향후 확장성 고려
 
