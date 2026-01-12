@@ -1667,7 +1667,7 @@ jobs:
             exit 1
           SSH
       
-      # H2O 포트 전환 및 구버전 종료
+      # H2O 포트 전환 및 기존 버전 종료
       - name: Switch H2O and terminate old version
         id: switch_port
         shell: bash
@@ -1675,7 +1675,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
             set -euo pipefail
             
-            # 1) 현재/새 포트 확인
+            # 1) 새 포트 확인
             if systemctl is-active --quiet spring-8080; then
               if systemctl is-active --quiet spring-8081; then
                 CURRENT_PORT=8080
@@ -1715,15 +1715,15 @@ jobs:
             # 4) 트래픽 전환 대기
             sleep 5
             
-            # 5) 구버전 graceful shutdown
+            # 5) 기존 버전 graceful shutdown
             if [ -n "$CURRENT_SERVICE" ]; then
-              echo "구버전 종료 중: $CURRENT_SERVICE"
+              echo "기존 버전 종료 중: $CURRENT_SERVICE"
               sudo systemctl stop $CURRENT_SERVICE
               
               # 종료 대기 (최대 60초)
               for i in {1..60}; do
                 if ! systemctl is-active --quiet $CURRENT_SERVICE; then
-                  echo "✅ 구버전 정상 종료 ($i초)"
+                  echo "✅ 기존버전 정상 종료 ($i초)"
                   break
                 fi
                 
