@@ -41,6 +41,7 @@
      - 백엔드 (Spring Boot) 파이프라인
      - Next CI 스크립트
      - 프론트엔드 (Next.js) 파이프라인
+     - Feature 브랜치 전략
 
 # CI란?
 
@@ -1133,8 +1134,6 @@ jobs:
 
       - name: Grant execute permission to gradlew
         run: chmod +x ./gradlew
-        # 모노레포면 아래처럼 변경:
-        # working-directory: backend
 
       - name: Static analysis + Test + Build (no artifact upload)
         run: |
@@ -1187,12 +1186,9 @@ jobs:
           cache: "npm"
           cache-dependency-path: |
             package-lock.json
-            # 모노레포면 예: frontend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
-        # 모노레포면 아래 주석 해제:
-        # working-directory: frontend
 
       # Next.js 빌드 캐시(선택): CI 속도 개선용, 산출물 저장 아님
       - name: Cache Next.js build cache
@@ -1203,34 +1199,27 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextcache-${{ hashFiles('package-lock.json') }}-
             ${{ runner.os }}-nextcache-
-        # 모노레포면:
-        # path: frontend/.next/cache
 
       # 2) 코드 분석 4종: TypeScript / ESLint / Prettier / npm audit
       - name: TypeScript typecheck
         id: ts_typecheck
         run: npx tsc --noEmit
-        # working-directory: frontend
 
       - name: ESLint
         id: eslint
         run: npm run lint
-        # working-directory: frontend
 
       - name: Prettier (check)
         id: prettier_check
         run: npx prettier --check .
-        # working-directory: frontend
 
       - name: npm audit (high+)
         id: npm_audit
         run: npm audit --audit-level=high
-        # working-directory: frontend
 
       # 3) 빌드 성공 여부만 확인 (산출물 업로드 X)
       - name: Build
         id: build
         run: npm run build
-        # working-directory: frontend
 ```
 </details>
