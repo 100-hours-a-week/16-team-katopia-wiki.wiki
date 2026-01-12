@@ -6,8 +6,8 @@
 3. [트리거 전략](#트리거-전략)
 4. [CD 실패 시 대응](#cd-실패-시-대응)
 5. [환경별 배포 전략 (Staging vs Production)](#환경별-배포-전략-staging-vs-production)
-6. [배포 검증](#배포-검증)
-7. [배포 전략](#배포-전략)
+6. [배포 전략](#배포-전략)
+7. [배포 검증](#배포-검증)
 8. [롤백 전략](#롤백-전략)
 9. [시크릿 관리](#시크릿-관리)
 10. [CD 스크립트](#CD-스크립트)
@@ -150,62 +150,6 @@ feature 브랜치 → dev 브랜치 Merge → Staging 배포 → QA 테스트
 ```
 dev 브랜치 → main 브랜치 Merge → Production 배포 → 실사용자 접근
 ```
-# 배포 검증
-
-CD의 핵심은 배포입니다. 따라서 배포의 검증은 CD에서 가장 중요한 부분이라고 생각합니다. 따라서 검증에 여러 단계를 두어 마지막까지 성공시 최종적으로 배포하게끔 설계하였습니다. 
-
-1. 기동/프로세스 레벨
-    
-    프로세스가 제대로 올라갔는지 확인하는 레벨입니다. systemd로 올린 프로세스의 확인을 위해 systemctl 명령어로 서버를 검증합니다. 
-    
-    ```yaml
-      # 1) 기동/프로세스 레벨: systemd 프로세스 확인
-     - name: "1) Process level (systemd)"
-            shell: bash
-            run: |
-              set -euo pipefail
-              ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
-                set -euo pipefail
-                sudo systemctl is-active --quiet spring
-                sudo systemctl is-active --quiet nextjs
-                sudo systemctl is-active --quiet mysql
-    ```
-    
-2. 라우팅/헬스체크
-    
-    올라간 서버에 실제로 라우팅이 되는지, 헬스체크가 되는지 확인하는 레벨입니다. h2o를 거쳐 외부에서도 정상적으로 호출되는지 검증합니다. 
-    
-    ```yaml
-    # 2) 라우팅/헬스체크: h2o 거쳐 외부에서 정상 호출되는지 검증
-          - name: "2) Routing & healthcheck (via h2o)"
-            shell: bash
-            env:
-              BASE_URL: https://${{ secrets.DOMAIN }}
-            run: |
-              set -euo pipefail
-    
-              # Next.js 라우팅 확인
-              curl -fsS -I "$BASE_URL/" > /dev/null
-    
-              # Spring 헬스체크
-              curl -fsS "$BASE_URL/actuator/health" | grep -q '"status":"UP"' || \
-    ```
-    
-3. 스모크 테스트
-    
-    DB읽기, DB 쓰기 작업을 포함한 몇몇 API를 테스트하여 서버의 동작을 검증합니다. 
-    
-    ```yaml
-     # 3) 스모크 테스트: DB read/write 포함한 핵심 API 몇 개 호출
-          - name: "3) Smoke test (DB read/write)"
-            shell: bash
-            env:
-              BASE_URL: https://${{ secrets.DOMAIN }}
-              set -euo pipefail
-    
-              # Read: 목록 조회
-              curl -fsS "$BASE_URL/api/feeds?size=1" > /dev/null
-    ```
 
 # 배포 전략
 ## 배포 방식
@@ -371,6 +315,63 @@ Next.js는 SSR로 동작하기 때문에 **항상 프로세스 띄워야** 합�
 
 ## 향후 배포 전략
 서비스 성장으로 서버 분리 및 다중 인스턴스로 아케텍처를 변경하는 경우, 추가 인스턴스를 이용한 무중단 배포가 가능합니다. 이 경우 추가 리소스 없이 배포가 가능하고, 실제 트래픽 환경에서 검증이 가능한 Canary 배포 방식을 적용할 수 있습니다.
+
+# 배포 검증
+
+CD의 핵심은 배포입니다. 따라서 배포의 검증은 CD에서 가장 중요한 부분이라고 생각합니다. 따라서 검증에 여러 단계를 두어 마지막까지 성공시 최종적으로 배포하게끔 설계하였습니다. 
+
+1. 기동/프로세스 레벨
+    
+    프로세스가 제대로 올라갔는지 확인하는 레벨입니다. systemd로 올린 프로세스의 확인을 위해 systemctl 명령어로 서버를 검증합니다. 
+    
+    ```yaml
+      # 1) 기동/프로세스 레벨: systemd 프로세스 확인
+     - name: "1) Process level (systemd)"
+            shell: bash
+            run: |
+              set -euo pipefail
+              ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+                set -euo pipefail
+                sudo systemctl is-active --quiet spring
+                sudo systemctl is-active --quiet nextjs
+                sudo systemctl is-active --quiet mysql
+    ```
+    
+2. 라우팅/헬스체크
+    
+    올라간 서버에 실제로 라우팅이 되는지, 헬스체크가 되는지 확인하는 레벨입니다. h2o를 거쳐 외부에서도 정상적으로 호출되는지 검증합니다. 
+    
+    ```yaml
+    # 2) 라우팅/헬스체크: h2o 거쳐 외부에서 정상 호출되는지 검증
+          - name: "2) Routing & healthcheck (via h2o)"
+            shell: bash
+            env:
+              BASE_URL: https://${{ secrets.DOMAIN }}
+            run: |
+              set -euo pipefail
+    
+              # Next.js 라우팅 확인
+              curl -fsS -I "$BASE_URL/" > /dev/null
+    
+              # Spring 헬스체크
+              curl -fsS "$BASE_URL/actuator/health" | grep -q '"status":"UP"' || \
+    ```
+    
+3. 스모크 테스트
+    
+    DB읽기, DB 쓰기 작업을 포함한 몇몇 API를 테스트하여 서버의 동작을 검증합니다. 
+    
+    ```yaml
+     # 3) 스모크 테스트: DB read/write 포함한 핵심 API 몇 개 호출
+          - name: "3) Smoke test (DB read/write)"
+            shell: bash
+            env:
+              BASE_URL: https://${{ secrets.DOMAIN }}
+              set -euo pipefail
+    
+              # Read: 목록 조회
+              curl -fsS "$BASE_URL/api/feeds?size=1" > /dev/null
+    ```
 
 # 롤백 전략
 
