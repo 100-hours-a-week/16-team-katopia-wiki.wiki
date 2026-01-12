@@ -783,8 +783,10 @@ main 브랜치 (Production 배포)
 # CD 스크립트
 ## Next.js
 ### 개발 서버
-- 배포 실패 시 실패 시점에서 원인을 찾을 수 있도록 자동롤백을 하지 않도록 했습니다.
-    - 배포 실패로 심각한 개발 중단이 발생해도 빅뱅 배포 방식으로 수동 롤백 시점이 명확합니다.
+- 배포 실패 시 실패 시점에서 원인을 찾을 수 도록 자동롤백을 하지 않도록 했습니다.
+- 개발 서버 배포에서는 스모크 테스트를 제외했습니다.
+- 개발 서버는 성공 시 디스코드 알림을 제외했습니다.
+- 개발 서버는 운영서버와 달리 트래픽이 몰리는 경우가 거의 없기 때문에 메모리 체크 과정을 제외했습니다.
 <details>
 <summary>스크립트</summary>
 
@@ -806,7 +808,7 @@ jobs:
   deploy:
     name: CD - Deploy to Dev Server
     runs-on: ubuntu-latest
-    timeout-minutes: 15  # 30분 → 15분 (빅뱅은 빠름)
+    timeout-minutes: 30
     
     steps:
       # SSH 키 설정
@@ -819,34 +821,74 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
       
-      # 배포 (BigBang)
-      - name: Deploy (BigBang)
-        id: deploy
+      # 빌드 아티팩트 다운로드 (CI에서 빌드된 파일)
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nextjs-build
+          path: ./
+      
+      # 빌드 아티팩트를 EC2에 업로드
+      - name: Upload build artifact to EC2
+        shell: bash
+        run: |
+          echo "빌드 아티팩트를 EC2에 업로드 중..."
+          scp -i ~/.ssh/id_rsa nextjs.tgz \
+            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ec2-user/
+          echo "✅ 업로드 완료"
+      
+      # 배포 준비(Port Switching)
+      - name: Deploy (Port Switching)
+        id: depl
         shell: bash
         run: |
           ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
             set -euo pipefail
             
-            echo "=== Next.js BigBang 배포 시작 ==="
+            echo "=== Next.js 배포 시작 ==="
             
-            # 1) 기존 서비스 종료
-            sudo systemctl stop nextjs || true
+            # 1) 현재 실행 중인 서비스 확인
+            if systemctl is-active --quiet nextjs-3000; then
+              CURRENT_PORT=3000
+              CURRENT_SERVICE=nextjs-3000
+              NEW_PORT=3001
+              NEW_SERVICE=nextjs-3001
+            elif systemctl is-active --quiet nextjs-3001; then
+              CURRENT_PORT=3001
+              CURRENT_SERVICE=nextjs-3001
+              NEW_PORT=3000
+              NEW_SERVICE=nextjs-3000
+            else
+              # 처음 배포하는 경우
+              CURRENT_PORT=""
+              CURRENT_SERVICE=""
+              NEW_PORT=3000
+              NEW_SERVICE=nextjs-3000
+            fi
             
-            # 2) 압축 해제
+            echo "Old: ${CURRENT_PORT:-none} / New: $NEW_PORT"
+            
+            # 2) 배포 디렉토리 준비 및 압축 해제
             cd /home/ec2-user
             mkdir -p nextjs
             tar -xzf nextjs.tgz -C nextjs/
             
             # 3) 의존성 설치
             cd nextjs
+            export NODE_ENV=production
+            export PORT=$NEW_PORT
             npm ci --production
             
-            # 4) 서비스 시작
-            sudo systemctl start nextjs
+            # 4) 새 서비스 시작
+            echo "새 버전 시작 (포트 $NEW_PORT)..."
+            sudo systemctl start $NEW_SERVICE
             
-            echo "✅ 배포 완료"
+            echo "서비스 시작 대기 (10초)..."
+            sleep 10
+            
+            echo "✅ 배포 준비 완료"
           SSH
-      
+          
       # 1) 기동/프로세스 레벨: systemd 프로세스 확인
       - name: "Verify: 1) Process level (systemd)"
         id: verify_process
@@ -855,45 +897,138 @@ jobs:
           ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
             set -euo pipefail
             
-            if ! systemctl is-active --quiet nextjs; then
-              echo "❌ nextjs 서비스가 실행 중이지 않음"
+            # 새 서비스 확인
+            if systemctl is-active --quiet nextjs-3000; then
+              if systemctl is-active --quiet nextjs-3001; then
+                # 둘 다 실행 중이면 3001이 새 버전
+                NEW_SERVICE=nextjs-3001
+              else
+                # 3000만 실행 중
+                NEW_SERVICE=nextjs-3000
+              fi
+            else
+              # 3001만 실행 중
+              NEW_SERVICE=nextjs-3001
+            fi
+            
+            if ! systemctl is-active --quiet $NEW_SERVICE; then
+              echo "❌ 서비스 $NEW_SERVICE가 실행 중이지 않음"
               exit 1
             fi
             
-            echo "✅ 프로세스 검증 통과"
+            echo "✅ 프로세스 검증 통과: $NEW_SERVICE"
           SSH
       
       # 2) 라우팅/헬스체크: h2o 거쳐 외부에서 정상 호출되는지 검증
-      - name: "Verify: 2) Routing & healthcheck (via h2o)"
-        id: verify_routing
+      - name: "Verify: 2) Routing & healthcheck"
+        id: verify_health
         shell: bash
-        env:
-          BASE_URL: https://${{ secrets.DEV_DOMAIN }}
         run: |
-          set -euo pipefail
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            # 새 포트 확인
+            if systemctl is-active --quiet nextjs-3000; then
+              if systemctl is-active --quiet nextjs-3001; then
+                NEW_PORT=3001
+              else
+                NEW_PORT=3000
+              fi
+            else
+              NEW_PORT=3001
+            fi
+            
+            echo "새 포트 헬스체크: $NEW_PORT"
+            
+            # 헬스체크 (최대 30초)
+            for i in {1..10}; do
+              if curl -fsS "http://localhost:${NEW_PORT}/" > /dev/null 2>&1; then
+                echo "✅ 헬스체크 통과"
+                exit 0
+              fi
+              echo "시도 $i/10..."
+              sleep 3
+            done
+            
+            echo "❌ 헬스체크 실패 (30초 초과)"
+            exit 1
+          SSH
           
-          # Next.js 라우팅 확인
-          curl -fsS -I "$BASE_URL/" > /dev/null
-          
-          echo "✅ 헬스체크 통과"
-      
-      # 3) 스모크 테스트: DB read/write 포함한 핵심 API 몇 개 호출
-      - name: "Verify: 3) Smoke test"
-        id: verify_smoke
+      # H2O 포트 전환 및 구버전 종료
+      - name: Switch H2O and terminate old version
+        id: switch_port
         shell: bash
-        env:
-          BASE_URL: https://${{ secrets.DEV_DOMAIN }}
         run: |
-          set -euo pipefail
-
-          # Read: 목록 조회
-          curl -fsS "$BASE_URL/api/feeds?size=1" > /dev/null
-          
-          echo "✅ 스모크 테스트 통과"
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            # 1) 현재/새 포트 확인
+            if systemctl is-active --quiet nextjs-3000; then
+              if systemctl is-active --quiet nextjs-3001; then
+                CURRENT_PORT=3000
+                CURRENT_SERVICE=nextjs-3000
+                NEW_PORT=3001
+                NEW_SERVICE=nextjs-3001
+              else
+                # 3000만 실행 중 (처음 배포)
+                CURRENT_PORT=""
+                CURRENT_SERVICE=""
+                NEW_PORT=3000
+                NEW_SERVICE=nextjs-3000
+              fi
+            else
+              CURRENT_PORT=3001
+              CURRENT_SERVICE=nextjs-3001
+              NEW_PORT=3000
+              NEW_SERVICE=nextjs-3000
+            fi
+            
+            echo "포트 전환: ${CURRENT_PORT:-none} → $NEW_PORT"
+            
+            # 2) H2O 설정 변경
+            if [ -n "$CURRENT_PORT" ]; then
+              sudo sed -i "s/proxy.reverse.url: \"http:\/\/127.0.0.1:${CURRENT_PORT}\"/proxy.reverse.url: \"http:\/\/127.0.0.1:${NEW_PORT}\"/" \
+                /etc/h2o/h2o.conf
+            else
+              # 처음 배포 시 초기 설정
+              sudo sed -i "s/proxy.reverse.url: \"http:\/\/127.0.0.1:[0-9]\+\"/proxy.reverse.url: \"http:\/\/127.0.0.1:${NEW_PORT}\"/" \
+                /etc/h2o/h2o.conf
+            fi
+            
+            # 3) H2O graceful reload
+            sudo systemctl reload h2o
+            echo "H2O 설정 변경 완료"
+            
+            # 4) 트래픽 전환 대기
+            sleep 5
+            
+            # 5) 구버전 graceful shutdown
+            if [ -n "$CURRENT_SERVICE" ]; then
+              echo "구버전 종료 중: $CURRENT_SERVICE"
+              sudo systemctl stop $CURRENT_SERVICE
+              
+              # 종료 대기 (최대 60초)
+              for i in {1..60}; do
+                if ! systemctl is-active --quiet $CURRENT_SERVICE; then
+                  echo "✅ 구버전 정상 종료 ($i초)"
+                  break
+                fi
+                
+                if [ $i -eq 60 ]; then
+                  echo "⚠️ 60초 초과, 강제 종료"
+                  sudo systemctl kill -s SIGKILL $CURRENT_SERVICE
+                fi
+                
+                sleep 1
+              done
+            fi
+            
+            echo "✅ 포트 전환 완료"
+          SSH
       
-      # 성공 알림
-      - name: Notify Discord on success
-        if: success()
+      # 실패 알림 (개발서버는 실패 시만 알림)
+      - name: Notify Discord on failure
+        if: failure()
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         shell: bash
@@ -901,101 +1036,62 @@ jobs:
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           COMMIT_URL="${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
           
-          payload=$(jq -n \
-            --arg content "✅ **개발 서버 배포 성공**
-          **서비스**: Next.js
-          **환경**: Development
-          **브랜치**: \`${{ github.ref_name }}\`
-          **커밋**: ${COMMIT_URL}
-          **배포자**: @${{ github.actor }}
-          **시간**: $(date '+%Y-%m-%d %H:%M:%S')
-          **Run**: ${RUN_URL}" \
-            '{content: $content}')
-          
-          curl -sS -H "Content-Type: application/json" \
-            -d "$payload" \
-            "$DISCORD_WEBHOOK_URL"
-      
-      # 실패 알림
-      - name: Notify Discord on failure
-        if: failure()
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          STEPS_JSON: ${{ toJson(steps) }}
-        shell: bash
-        run: |
-          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          
-          # 실패한 step id 추출
-          FAILED_IDS=$(echo "$STEPS_JSON" | jq -r '
-            to_entries[]
-            | select((.value.outcome == "failure") or (.value.conclusion == "failure"))
-            | .key
-          ' | tr '\n' ' ')
-          
-          # id -> step name 매핑
-          declare -A STEP_NAMES=(
-            [setup_ssh]="Setup SSH key"
-            [deploy]="Deploy (BigBang)"
-            [verify_process]="1) Process level (systemd)"
-            [verify_routing]="2) Routing & healthcheck (via h2o)"
-            [verify_smoke]="3) Smoke test"
-          )
-          
-          if [ -z "$FAILED_IDS" ]; then
-            FAILED_TEXT="(failed step unknown)"
-          else
-            FAILED_TEXT=""
-            for id in $FAILED_IDS; do
-              name="${STEP_NAMES[$id]}"
-              if [ -z "$name" ]; then name="$id"; fi
-              FAILED_TEXT="${FAILED_TEXT}- ${name}\n"
-            done
+          # 실패 단계 확인
+          FAILURE_STEP="배포 중"
+          if [ "${{ steps.deploy.outcome }}" = "failure" ]; then
+            FAILURE_STEP="배포 준비"
+          elif [ "${{ steps.verify_process.outcome }}" = "failure" ]; then
+            FAILURE_STEP="프로세스 검증"
+          elif [ "${{ steps.verify_health.outcome }}" = "failure" ]; then
+            FAILURE_STEP="헬스체크"
+          elif [ "${{ steps.switch_port.outcome }}" = "failure" ]; then
+            FAILURE_STEP="포트 전환"
           fi
           
           payload=$(jq -n \
             --arg content "❌ **개발 서버 배포 실패**
           **서비스**: Next.js
-          **환경**: Development
+          **환경**: Development (Staging)
           **브랜치**: \`${{ github.ref_name }}\`
-          **Run**: ${RUN_URL}
-          **담당자**: <@${{ github.actor }}>
+          **커밋**: ${COMMIT_URL}
+          **실패 단계**: ${FAILURE_STEP}
+          **배포자**: @${{ github.actor }}
+          **시간**: $(date '+%Y-%m-%d %H:%M:%S')
           
-          **Failed step(s)**:
-          ${FAILED_TEXT}" \
+          **조치 방법**:
+          1. 로그 확인: ${RUN_URL}
+          2. 코드 수정 후 다시 Push
+          3. 급한 경우 수동으로 서버 확인 필요
+          
+          **참고**: 개발서버는 자동 롤백하지 않습니다." \
             '{content: $content}')
           
           curl -sS -H "Content-Type: application/json" \
             -d "$payload" \
             "$DISCORD_WEBHOOK_URL"
+          
 ```
 </details>
 
 ### 운영 서버
+- 순차 배포 + 종료 대기의 배포 전략으로 배포하는 경우 추가적으로 1GB의 메모리가 필요합니다.
+    - 메모리 사용량이 3GB가 넘어가는 경우에는 배포 실패되도록 설정했습니다(약 70%)
+    - 종료 대기 시간을 추가했습니다.
+- Next.js 포트는 3000, 3001번을 사용했습니다.
+    - systemd의 상태를 확인해 현재 포트가 3000이면 30001로, 3001이면 3000으로, 처음 배포하는 경우 3000으로 시작하도록 설정했습니다.
+
 <details>
 <summary>스크립트</summary>
 
 ```YAML
-
-```
-</details>
-
-## Spring
-### 개발 서버
-- 배포 실패 시 실패 시점에서 원인을 찾을 수 있도록 자동롤백을 하지 않도록 했습니다.
-    - 배포 실패로 심각한 개발 중단이 발생해도 빅뱅 배포 방식으로 수동 롤백 시점이 명확합니다.
-<details>
-<summary>스크립트</summary>
-
-```YAML
-name: CD (dev) - Spring Boot
+name: CD (prod) - Next.js
 
 on:
   push:
-    branches: ["dev"]
+    branches: ["main"]
     
 concurrency:
-  group: cd-dev-backend-${{ github.ref }}
+  group: cd-main-nextjs-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -1003,14 +1099,13 @@ permissions:
 
 jobs:
   deploy:
-    name: CD - Deploy to Dev Server
+    name: CD - Deploy to Prod Server
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     
     steps:
       # SSH 키 설정
       - name: Setup SSH key
-        id: setup_ssh
         shell: bash
         run: |
           mkdir -p ~/.ssh
@@ -1018,31 +1113,86 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
       
-      # 배포 (BigBang)
-      - name: Deploy (BigBang)
-        id: deploy
+      # 메모리 체크 (70% 이상이면 배포 중단)
+      - name: Check memory usage
+        shell: bash
+        run: |
+          MEMORY_USAGE=$(ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" \
+            "free | awk 'NR==2 {printf \"%.0f\", \$3/\$2 * 100}'")
+          
+          echo "Current memory usage: ${MEMORY_USAGE}%"
+          
+          if [ "$MEMORY_USAGE" -ge 70 ]; then
+            echo "❌ 메모리 사용량 ${MEMORY_USAGE}% >= 70%, 배포를 중단합니다"
+            exit 1
+          fi
+          
+      # 빌드 아티팩트 다운로드 (CI에서 빌드된 파일)
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nextjs-build
+          path: ./
+      
+      # 빌드 아티팩트를 EC2에 업로드
+      - name: Upload build artifact to EC2
+        shell: bash
+        run: |
+          echo "빌드 아티팩트를 EC2에 업로드 중..."
+          scp -i ~/.ssh/id_rsa nextjs.tgz \
+            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ec2-user/
+          echo "✅ 업로드 완료"
+          
+      # 배포 준비(Port Switching)
+      - name: Deploy (Port Switching)
+        id: depl
         shell: bash
         run: |
           ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
             set -euo pipefail
             
-            echo "=== Spring Boot BigBang 배포 시작 ==="
+            echo "=== Next.js 배포 시작 ==="
             
-            # 1) 기존 서비스 종료
-            sudo systemctl stop spring || true
-            
-            # 2) JAR 파일 이동
-            cd /home/ec2-user
-            if [ -f spring/app.jar ]; then
-              mv spring/app.jar spring/app.jar.old || true
+            # 1) 현재 실행 중인 서비스 확인
+            if systemctl is-active --quiet nextjs-3000; then
+              CURRENT_PORT=3000
+              CURRENT_SERVICE=nextjs-3000
+              NEW_PORT=3001
+              NEW_SERVICE=nextjs-3001
+            elif systemctl is-active --quiet nextjs-3001; then
+              CURRENT_PORT=3001
+              CURRENT_SERVICE=nextjs-3001
+              NEW_PORT=3000
+              NEW_SERVICE=nextjs-3000
+            else
+              # 처음 배포하는 경우
+              CURRENT_PORT=""
+              CURRENT_SERVICE=""
+              NEW_PORT=3000
+              NEW_SERVICE=nextjs-3000
             fi
-            mkdir -p spring
-            mv spring.jar spring/app.jar
             
-            # 3) 서비스 시작
-            sudo systemctl start spring
+            echo "Old: ${CURRENT_PORT:-none} / New: $NEW_PORT"
             
-            echo "✅ 배포 완료"
+            # 2) 배포 디렉토리 준비 및 압축 해제
+            cd /home/ec2-user
+            mkdir -p nextjs
+            tar -xzf nextjs.tgz -C nextjs/
+            
+            # 3) 의존성 설치
+            cd nextjs
+            export NODE_ENV=production
+            export PORT=$NEW_PORT
+            npm ci --production
+            
+            # 4) 새 서비스 시작
+            echo "새 버전 시작 (포트 $NEW_PORT)..."
+            sudo systemctl start $NEW_SERVICE
+            
+            echo "서비스 시작 대기 (10초)..."
+            sleep 10
+            
+            echo "✅ 배포 준비 완료"
           SSH
       
       # 1) 기동/프로세스 레벨: systemd 프로세스 확인
@@ -1053,41 +1203,161 @@ jobs:
           ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
             set -euo pipefail
             
-            if ! systemctl is-active --quiet spring; then
-              echo "❌ spring 서비스가 실행 중이지 않음"
+            # 새 서비스 확인
+            if systemctl is-active --quiet nextjs-3000; then
+              if systemctl is-active --quiet nextjs-3001; then
+                # 둘 다 실행 중이면 3001이 새 버전
+                NEW_SERVICE=nextjs-3001
+              else
+                # 3000만 실행 중
+                NEW_SERVICE=nextjs-3000
+              fi
+            else
+              # 3001만 실행 중
+              NEW_SERVICE=nextjs-3001
+            fi
+            
+            if ! systemctl is-active --quiet $NEW_SERVICE; then
+              echo "❌ 서비스 $NEW_SERVICE가 실행 중이지 않음"
               exit 1
             fi
             
-            echo "✅ 프로세스 검증 통과"
+            echo "✅ 프로세스 검증 통과: $NEW_SERVICE"
           SSH
       
       # 2) 라우팅/헬스체크: h2o 거쳐 외부에서 정상 호출되는지 검증
-      - name: "Verify: 2) Routing & healthcheck (via h2o)"
-        id: verify_routing
+      - name: "Verify: 2) Routing & healthcheck"
+        id: verify_health
         shell: bash
-        env:
-          BASE_URL: https://${{ secrets.DEV_DOMAIN }}
         run: |
-          set -euo pipefail
-          
-          # Spring 헬스체크
-          curl -fsS "$BASE_URL/actuator/health" | grep -q '"status":"UP"' || \
-          
-          echo "✅ 헬스체크 통과"
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            # 새 포트 확인
+            if systemctl is-active --quiet nextjs-3000; then
+              if systemctl is-active --quiet nextjs-3001; then
+                NEW_PORT=3001
+              else
+                NEW_PORT=3000
+              fi
+            else
+              NEW_PORT=3001
+            fi
+            
+            echo "새 포트 헬스체크: $NEW_PORT"
+            
+            # 헬스체크 (최대 30초)
+            for i in {1..10}; do
+              if curl -fsS "http://localhost:${NEW_PORT}/" > /dev/null 2>&1; then
+                echo "✅ 헬스체크 통과"
+                exit 0
+              fi
+              echo "시도 $i/10..."
+              sleep 3
+            done
+            
+            echo "❌ 헬스체크 실패 (30초 초과)"
+            exit 1
+          SSH
       
-      # 3) 스모크 테스트: DB read/write 포함한 핵심 API 몇 개 호출
+      # 3단계: 스모크 테스트
       - name: "Verify: 3) Smoke test"
         id: verify_smoke
         shell: bash
-        env:
-          BASE_URL: https://${{ secrets.DEV_DOMAIN }}
         run: |
-          set -euo pipefail
-
-          # Read: 목록 조회
-          curl -fsS "$BASE_URL/api/feeds?size=1" > /dev/null
-          
-          echo "✅ 스모크 테스트 통과"
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            # 새 포트 확인
+            if systemctl is-active --quiet nextjs-3000; then
+              if systemctl is-active --quiet nextjs-3001; then
+                NEW_PORT=3001
+              else
+                NEW_PORT=3000
+              fi
+            else
+              NEW_PORT=3001
+            fi
+            
+            echo "스모크 테스트 (포트 $NEW_PORT)..."
+            
+            # 피드 목록 조회
+            curl -fsS "http://localhost:${NEW_PORT}/api/feeds?size=1" > /dev/null
+            
+            echo "✅ 스모크 테스트 통과"
+          SSH
+      
+      # H2O 포트 전환 및 구버전 종료
+      - name: Switch H2O and terminate old version
+        id: switch_port
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            # 1) 현재/새 포트 확인
+            if systemctl is-active --quiet nextjs-3000; then
+              if systemctl is-active --quiet nextjs-3001; then
+                CURRENT_PORT=3000
+                CURRENT_SERVICE=nextjs-3000
+                NEW_PORT=3001
+                NEW_SERVICE=nextjs-3001
+              else
+                # 3000만 실행 중 (처음 배포)
+                CURRENT_PORT=""
+                CURRENT_SERVICE=""
+                NEW_PORT=3000
+                NEW_SERVICE=nextjs-3000
+              fi
+            else
+              CURRENT_PORT=3001
+              CURRENT_SERVICE=nextjs-3001
+              NEW_PORT=3000
+              NEW_SERVICE=nextjs-3000
+            fi
+            
+            echo "포트 전환: ${CURRENT_PORT:-none} → $NEW_PORT"
+            
+            # 2) H2O 설정 변경
+            if [ -n "$CURRENT_PORT" ]; then
+              sudo sed -i "s/proxy.reverse.url: \"http:\/\/127.0.0.1:${CURRENT_PORT}\"/proxy.reverse.url: \"http:\/\/127.0.0.1:${NEW_PORT}\"/" \
+                /etc/h2o/h2o.conf
+            else
+              # 처음 배포 시 초기 설정
+              sudo sed -i "s/proxy.reverse.url: \"http:\/\/127.0.0.1:[0-9]\+\"/proxy.reverse.url: \"http:\/\/127.0.0.1:${NEW_PORT}\"/" \
+                /etc/h2o/h2o.conf
+            fi
+            
+            # 3) H2O graceful reload
+            sudo systemctl reload h2o
+            echo "H2O 설정 변경 완료"
+            
+            # 4) 트래픽 전환 대기
+            sleep 5
+            
+            # 5) 구버전 graceful shutdown
+            if [ -n "$CURRENT_SERVICE" ]; then
+              echo "구버전 종료 중: $CURRENT_SERVICE"
+              sudo systemctl stop $CURRENT_SERVICE
+              
+              # 종료 대기 (최대 60초)
+              for i in {1..60}; do
+                if ! systemctl is-active --quiet $CURRENT_SERVICE; then
+                  echo "✅ 구버전 정상 종료 ($i초)"
+                  break
+                fi
+                
+                if [ $i -eq 60 ]; then
+                  echo "⚠️ 60초 초과, 강제 종료"
+                  sudo systemctl kill -s SIGKILL $CURRENT_SERVICE
+                fi
+                
+                sleep 1
+              done
+            fi
+            
+            echo "✅ 포트 전환 완료"
+          SSH
       
       # 성공 알림
       - name: Notify Discord on success
@@ -1100,9 +1370,9 @@ jobs:
           COMMIT_URL="${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
           
           payload=$(jq -n \
-            --arg content "✅ **개발 서버 배포 성공**
-          **서비스**: Spring Boot
-          **환경**: Development
+            --arg content "✅ **운영 서버 배포 성공**
+          **서비스**: Next.js
+          **환경**: Production
           **브랜치**: \`${{ github.ref_name }}\`
           **커밋**: ${COMMIT_URL}
           **배포자**: @${{ github.actor }}
@@ -1114,58 +1384,124 @@ jobs:
             -d "$payload" \
             "$DISCORD_WEBHOOK_URL"
       
+      # 실패 시 롤백
+      - name: Rollback on failure
+        if: failure()
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            echo "🔄 롤백 시작..."
+            
+            # 1) 현재 H2O 포트 확인
+			      CURRENT_H2O_PORT=$(grep -oP '(?<=127.0.0.1:)\d+' /etc/h2o/h2o.conf | head -1)
+			      echo "현재 H2O 포트: $CURRENT_H2O_PORT"
+      
+            # 2) 실행 중인 서비스 확인
+            if systemctl is-active --quiet nextjs-3000; then
+              if systemctl is-active --quiet nextjs-3001; then
+                # 둘 다 실행 중이면 3001이 실패한 새 버전: 3001 -> 3000 롤백 필요
+                NEW_SERVICE=nextjs-3001
+                OLD_SERVICE=nextjs-3000
+                NEW_PORT=3001
+                OLD_PORT=3000
+                
+                # 실패한 새 버전 종료
+		            echo "실패한 배포 종료: $NEW_SERVICE"
+		            sudo systemctl stop $NEW_SERVICE
+		            
+		            # H2O 포트 롤백
+		            if [ "$CURRENT_H2O_PORT" = "$NEW_PORT" ]; then
+			            echo "H2O 설정 롤백: $NEW_PORT → $OLD_PORT"
+			            sudo sed -i "s/:${NEW_PORT}/:${OLD_PORT}/" /etc/h2o/h2o.conf
+			            sudo systemctl reload h2o
+			          fi
+              else
+                # 3000만 실행 중 (이미 롤백된 상태)
+                echo "이미 롤백한 상태"
+              fi
+            elif systemctl is-active --quiet nextjs-3001; then
+	            # 3001만 실행(처음 배포 실패): 3001 -> 3000 롤백 필요
+	            NEW_SERVICE=nextjs-3001
+              OLD_SERVICE=nextjs-3000
+              NEW_PORT=3001
+              OLD_PORT=3000
+              
+              echo "3001만 실행(처음 배포 실패)"
+              
+              # 기존 버전(3000) 재시작
+              echo "기존 버전 재시작: $OLD_SERVICE"
+              sudo systemctl start $OLD_SERVICE
+              
+              # 기존 버전 기동 대기
+              sleep 10
+              
+              # 기존 버전 헬스체크
+              for i in {1..10}; do
+                if curl -fsS "http://localhost:${OLD_PORT}/" > /dev/null 2>&1; then
+                  echo "✅ 기존 버전 재시작 성공"
+                  break
+                fi
+                
+                if [ $i -eq 10 ]; then
+                  echo "❌ 기존 버전 재시작 실패"
+                  exit 1
+                fi
+                
+                sleep 3
+              done
+              
+              # H2O 포트를 기존 버전으로 롤백
+              echo "H2O 설정 롤백: $NEW_PORT → $OLD_PORT"
+              sudo sed -i "s/:${NEW_PORT}/:${OLD_PORT}/" /etc/h2o/h2o.conf
+              sudo systemctl reload h2o
+              
+              # 실패한 새 버전 종료
+              echo "실패한 배포 종료: $NEW_SERVICE"
+              sudo systemctl stop $NEW_SERVICE
+              
+            else
+              # 시나리오 4: 둘 다 종료된 상태 - 수동 복구
+              echo "❌ 모든 서비스가 종료 - 수동 복구 필요"
+              exit 1
+            fi
+            
+            echo "✅ 롤백 완료"
+          SSH
+      
       # 실패 알림
       - name: Notify Discord on failure
         if: failure()
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          STEPS_JSON: ${{ toJson(steps) }}
         shell: bash
         run: |
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           
-          # 실패한 step id 추출
-          FAILED_IDS=$(echo "$STEPS_JSON" | jq -r '
-            to_entries[]
-            | select((.value.outcome == "failure") or (.value.conclusion == "failure"))
-            | .key
-          ' | tr '\n' ' ')
-          
-          # id -> step name 매핑
-          declare -A STEP_NAMES=(
-            [setup_ssh]="Setup SSH key"
-            [deploy]="Deploy (BigBang)"
-            [verify_process]="1) Process level (systemd)"
-            [verify_routing]="2) Routing & healthcheck (via h2o)"
-            [verify_smoke]="3) Smoke test"
-          )
-          
-          if [ -z "$FAILED_IDS" ]; then
-            FAILED_TEXT="(failed step unknown)"
-          else
-            FAILED_TEXT=""
-            for id in $FAILED_IDS; do
-              name="${STEP_NAMES[$id]}"
-              if [ -z "$name" ]; then name="$id"; fi
-              FAILED_TEXT="${FAILED_TEXT}- ${name}\n"
-            done
-          fi
-          
           payload=$(jq -n \
-            --arg content "❌ **개발 서버 배포 실패**
-          **서비스**: Spring Boot
-          **환경**: Development
+            --arg content "❌ **운영 서버 배포 실패**
+          **서비스**: Next.js
+          **환경**: Production
           **브랜치**: \`${{ github.ref_name }}\`
           **Run**: ${RUN_URL}
-          **담당자**: <@${{ github.actor }}>
-          
-          **Failed step(s)**:
-          ${FAILED_TEXT}" \
+          **상태**: 🔄 자동 롤백 완료
+          **담당자**: <@${{ github.actor }}>" \
             '{content: $content}')
           
           curl -sS -H "Content-Type: application/json" \
             -d "$payload" \
             "$DISCORD_WEBHOOK_URL"
+```
+</details>
+
+## Spring
+### 개발 서버
+<details>
+<summary>스크립트</summary>
+
+```YAML
+
 ```
 </details>
 
