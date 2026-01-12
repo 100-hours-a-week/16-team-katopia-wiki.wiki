@@ -400,10 +400,6 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
         branches: ["main"]
         types: [opened, synchronize]
     
-    concurrency:
-      group: ci-prod-spring-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
-    
     permissions:
       contents: read
     
@@ -463,7 +459,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
             id: build_bootjar
             run: ./gradlew --no-daemon --build-cache bootJar -x test
     
-          # 5) scp 전송 (PR이 fork에서 오면 secrets 미주입이라 스킵)
+          # 5) scp 전송
           - name: SCP to EC2
             id: scp_to_ec2
             if: github.event.pull_request.head.repo.full_name == github.repository
@@ -539,10 +535,6 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
         branches: ["main"]
         types: [opened, synchronize]
     
-    concurrency:
-      group: ci-prod-spring-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
-    
     permissions:
       contents: read
     
@@ -610,7 +602,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
             id: build_bootjar
             run: ./gradlew --no-daemon --build-cache bootJar -x test
     
-          # 5) scp 전송 (PR이 fork에서 오면 secrets 미주입이라 스킵)
+          # 5) scp 전송
           - name: SCP to EC2
             id: scp_to_ec2
             if: github.event.pull_request.head.repo.full_name == github.repository
@@ -731,10 +723,6 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
       pull_request:
         branches: ["main"]
         types: [opened, synchronize]
-    
-    concurrency:
-      group: ci-prod-nextjs-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
     
     permissions:
       contents: read
@@ -894,11 +882,7 @@ dev 순서 : main 브랜치 pr → 캐시 → 정적 분석 → 테스트(단위
       pull_request:
         branches: ["main"]
         types: [opened, synchronize]
-    
-    concurrency:
-      group: ci-prod-nextjs-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
-    
+
     permissions:
       contents: read
     
