@@ -29,7 +29,8 @@ GitHub Actions와 Jenkins, Argo CD의 장단점을 비교했습니다. 작은 �
 ### GitHub Actions
 
 - github와 통합되어 사용하기 편리하고 별도의 서버가 필요 없음.
-- market place의 다양한 Action 들을 사용할 수 있음.
+- github marketplace의 다양한 Action 들을 사용할 수 있음.
+   - marketplace: Tools from the community and partners to simplify tasks and automate processes.
 - 스크립트를 실행하기 때문에 자유도가 높음.
 
 ### Jenkins
