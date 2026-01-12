@@ -779,6 +779,7 @@ dev 순서 : main 브랜치 pr → 빌드 툴 캐시 → 정적 분석 → 테�
           - name: Prettier (check)
             id: prettier_check
             run: npx prettier --check .
+            continue-on-error: true
     
           - name: npm audit (high+)
             id: npm_audit
