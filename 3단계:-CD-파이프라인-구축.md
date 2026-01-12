@@ -954,7 +954,7 @@ jobs:
             exit 1
           SSH
           
-      # H2O 포트 전환 및 구버전 종료
+      # H2O 포트 전환 및 기존 버전 종료
       - name: Switch H2O and terminate old version
         id: switch_port
         shell: bash
@@ -962,7 +962,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
             set -euo pipefail
             
-            # 1) 현재/새 포트 확인
+            # 1) 새 포트 확인
             if systemctl is-active --quiet nextjs-3000; then
               if systemctl is-active --quiet nextjs-3001; then
                 CURRENT_PORT=3000
@@ -1002,15 +1002,15 @@ jobs:
             # 4) 트래픽 전환 대기
             sleep 5
             
-            # 5) 구버전 graceful shutdown
+            # 5) 기존 버전 graceful shutdown
             if [ -n "$CURRENT_SERVICE" ]; then
-              echo "구버전 종료 중: $CURRENT_SERVICE"
+              echo "기존 버전 종료 중: $CURRENT_SERVICE"
               sudo systemctl stop $CURRENT_SERVICE
               
               # 종료 대기 (최대 60초)
               for i in {1..60}; do
                 if ! systemctl is-active --quiet $CURRENT_SERVICE; then
-                  echo "✅ 구버전 정상 종료 ($i초)"
+                  echo "✅ 기존 버전 정상 종료 ($i초)"
                   break
                 fi
                 
@@ -1037,7 +1037,7 @@ jobs:
           COMMIT_URL="${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
           
           # 실패 단계 확인
-          FAILURE_STEP="배포 중"
+          FAILURE_STEP="알 수 없음"
           if [ "${{ steps.deploy.outcome }}" = "failure" ]; then
             FAILURE_STEP="배포 준비"
           elif [ "${{ steps.verify_process.outcome }}" = "failure" ]; then
@@ -1069,6 +1069,7 @@ jobs:
           curl -sS -H "Content-Type: application/json" \
             -d "$payload" \
             "$DISCORD_WEBHOOK_URL"
+          
           
 ```
 </details>
@@ -1287,7 +1288,7 @@ jobs:
             echo "✅ 스모크 테스트 통과"
           SSH
       
-      # H2O 포트 전환 및 구버전 종료
+      # H2O 포트 전환 및 기존 버전 종료
       - name: Switch H2O and terminate old version
         id: switch_port
         shell: bash
@@ -1782,8 +1783,7 @@ jobs:
           
           curl -sS -H "Content-Type: application/json" \
             -d "$payload" \
-            "$DISCORD_WEBHOOK_URL"
-```
+            "$DISCORD_WEBHOOK_URL"```
 </details>
 
 ### 운영 서버
@@ -1791,6 +1791,450 @@ jobs:
 <summary>스크립트</summary>
 
 ```YAML
+name: CD (prod) - Spring Boot
 
-```
+on:
+  push:
+    branches: ["main"]
+    
+concurrency:
+  group: cd-prod-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: CD - Deploy to Prod Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    
+    steps:
+      # SSH 키 설정
+      - name: Setup SSH key
+        id: setup_ssh
+        shell: bash
+        run: |
+          mkdir -p ~/.ssh
+          printf "%s" "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+      
+      # 메모리 체크 (70% 이상이면 배포 중단)
+      - name: Check memory usage
+        id: check_memory
+        shell: bash
+        run: |
+          MEMORY_USAGE=$(ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" \
+            "free | awk 'NR==2 {printf \"%.0f\", \$3/\$2 * 100}'")
+          
+          echo "Current memory usage: ${MEMORY_USAGE}%"
+          
+          if [ "$MEMORY_USAGE" -ge 70 ]; then
+            echo "❌ 메모리 사용량 ${MEMORY_USAGE}% >= 70%, 배포를 중단합니다"
+            exit 1
+          fi
+          
+      # 빌드 아티팩트 다운로드 (CI에서 빌드된 파일)
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: spring-build
+          path: ./
+      
+      # 빌드 아티팩트를 EC2에 업로드
+      - name: Upload build artifact to EC2
+        shell: bash
+        run: |
+          echo "빌드 아티팩트를 EC2에 업로드 중..."
+          scp -i ~/.ssh/id_rsa spring.tgz \
+            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ec2-user/
+          echo "✅ 업로드 완료"
+      
+      # 배포 준비 및 새 버전 시작
+      - name: Deploy (Port Switching) - Prepare and Start
+        id: deploy_start
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            echo "=== Spring Boot 배포 시작 ==="
+            
+            # 1) 현재 실행 중인 서비스 확인
+            if systemctl is-active --quiet spring-8080; then
+              CURRENT_PORT=8080
+              CURRENT_SERVICE=spring-8080
+              NEW_PORT=8081
+              NEW_SERVICE=spring-8081
+            elif systemctl is-active --quiet spring-8081; then
+              CURRENT_PORT=8081
+              CURRENT_SERVICE=spring-8081
+              NEW_PORT=8080
+              NEW_SERVICE=spring-8080
+            else
+              # 처음 배포하는 경우
+              CURRENT_PORT=""
+              CURRENT_SERVICE=""
+              NEW_PORT=8080
+              NEW_SERVICE=spring-8080
+            fi
+            
+            echo "Old: ${CURRENT_PORT:-none} / New: $NEW_PORT"
+            
+            # 2) 배포 디렉토리 준비
+            cd /home/ec2-user/spring
+            
+            # 새 포트용 JAR 파일 복사
+            if [ "$NEW_PORT" = "8080" ]; then
+              cp app.jar app-8080.jar
+            else
+              cp app.jar app-8081.jar
+            fi
+            
+            # 3) 환경변수 설정
+            export SPRING_PROFILES_ACTIVE=dev
+            export SERVER_PORT=$NEW_PORT
+            
+            # 4) 새 서비스 시작
+            echo "새 버전 시작 (포트 $NEW_PORT)..."
+            sudo systemctl start $NEW_SERVICE
+            
+            echo "서비스 시작 대기 (15초)..."
+            sleep 15
+            
+            echo "✅ 배포 준비 완료"
+          SSH
+      
+      # 1) 기동/프로세스 레벨: systemd 프로세스 확인
+      - name: "Verify: 1) Process level (systemd)"
+        id: verify_process
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            # 새 서비스 확인
+            if systemctl is-active --quiet spring-8080; then
+              if systemctl is-active --quiet spring-8081; then
+                # 둘 다 실행 중이면 8081이 새 버전
+                NEW_SERVICE=spring-8081
+              else
+                # 8080만 실행 중
+                NEW_SERVICE=spring-8080
+              fi
+            else
+              # 8081만 실행 중
+              NEW_SERVICE=spring-8081
+            fi
+            
+            if ! systemctl is-active --quiet $NEW_SERVICE; then
+              echo "❌ 서비스 $NEW_SERVICE가 실행 중이지 않음"
+              exit 1
+            fi
+            
+            echo "✅ 프로세스 검증 통과: $NEW_SERVICE"
+          SSH
+      
+      # 2) 라우팅/헬스체크: Actuator health 확인
+      - name: "Verify: 2) Routing & healthcheck"
+        id: verify_health
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            # 새 포트 확인
+            if systemctl is-active --quiet spring-8080; then
+              if systemctl is-active --quiet spring-8081; then
+                NEW_PORT=8081
+              else
+                NEW_PORT=8080
+              fi
+            else
+              NEW_PORT=8081
+            fi
+            
+            echo "새 포트 헬스체크: $NEW_PORT"
+            
+            # Actuator 헬스체크 (최대 60초)
+            for i in {1..20}; do
+              if curl -fsS "http://localhost:${NEW_PORT}/actuator/health" | grep -q '"status":"UP"'; then
+                echo "✅ 헬스체크 통과"
+                exit 0
+              fi
+              echo "시도 $i/20..."
+              sleep 3
+            done
+            
+            echo "❌ 헬스체크 실패 (60초 초과)"
+            exit 1
+          SSH
+      
+      # 3단계: 스모크 테스트
+      - name: "Verify: 3) Smoke test"
+        id: verify_smoke
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            # 새 포트 확인
+            if systemctl is-active --quiet spring-8080; then
+              if systemctl is-active --quiet spring-8081; then
+                NEW_PORT=8081
+              else
+                NEW_PORT=8080
+              fi
+            else
+              NEW_PORT=8081
+            fi
+            
+            echo "스모크 테스트 (포트 $NEW_PORT)..."
+            
+            # 피드 목록 조회
+            curl -fsS "http://localhost:${NEW_PORT}/api/feeds?size=1" > /dev/null
+            
+            echo "✅ 스모크 테스트 통과"
+          SSH
+      
+      # H2O 포트 전환 및 기존 버전 종료
+      - name: Switch H2O and terminate old version
+        id: switch_port
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            # 1) 현재/새 포트 확인
+            if systemctl is-active --quiet spring-8080; then
+              if systemctl is-active --quiet spring-8081; then
+                CURRENT_PORT=8080
+                CURRENT_SERVICE=spring-8080
+                NEW_PORT=8081
+                NEW_SERVICE=spring-8081
+              else
+                # 8080만 실행 중 (처음 배포)
+                CURRENT_PORT=""
+                CURRENT_SERVICE=""
+                NEW_PORT=8080
+                NEW_SERVICE=spring-8080
+              fi
+            else
+              CURRENT_PORT=8081
+              CURRENT_SERVICE=spring-8081
+              NEW_PORT=8080
+              NEW_SERVICE=spring-8080
+            fi
+            
+            echo "포트 전환: ${CURRENT_PORT:-none} → $NEW_PORT"
+            
+            # 2) H2O 설정 변경
+            if [ -n "$CURRENT_PORT" ]; then
+              sudo sed -i "s/proxy.reverse.url: \"http:\/\/127.0.0.1:${CURRENT_PORT}\"/proxy.reverse.url: \"http:\/\/127.0.0.1:${NEW_PORT}\"/" \
+                /etc/h2o/h2o.conf
+            else
+              # 처음 배포 시 초기 설정
+              sudo sed -i "s/proxy.reverse.url: \"http:\/\/127.0.0.1:[0-9]\+\"/proxy.reverse.url: \"http:\/\/127.0.0.1:${NEW_PORT}\"/" \
+                /etc/h2o/h2o.conf
+            fi
+            
+            # 3) H2O graceful reload
+            sudo systemctl reload h2o
+            echo "H2O 설정 변경 완료"
+            
+            # 4) 트래픽 전환 대기
+            sleep 5
+            
+            # 5) 기존 버전 graceful shutdown
+            if [ -n "$CURRENT_SERVICE" ]; then
+              echo "기존 버전 종료 중: $CURRENT_SERVICE"
+              sudo systemctl stop $CURRENT_SERVICE
+              
+              # 종료 대기 (최대 60초)
+              for i in {1..60}; do
+                if ! systemctl is-active --quiet $CURRENT_SERVICE; then
+                  echo "✅ 기존 버전 정상 종료 ($i초)"
+                  break
+                fi
+                
+                if [ $i -eq 60 ]; then
+                  echo "⚠️ 60초 초과, 강제 종료"
+                  sudo systemctl kill -s SIGKILL $CURRENT_SERVICE
+                fi
+                
+                sleep 1
+              done
+            fi
+            
+            echo "✅ 포트 전환 완료"
+          SSH
+      
+      # 성공 알림
+      - name: Notify Discord on success
+        if: success()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        shell: bash
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          COMMIT_URL="${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
+          
+          payload=$(jq -n \
+            --arg content "✅ **운영 서버 배포 성공**
+          **서비스**: Spring Boot
+          **환경**: Production
+          **브랜치**: \`${{ github.ref_name }}\`
+          **커밋**: ${COMMIT_URL}
+          **배포자**: @${{ github.actor }}
+          **시간**: $(date '+%Y-%m-%d %H:%M:%S')
+          **Run**: ${RUN_URL}" \
+            '{content: $content}')
+          
+          curl -sS -H "Content-Type: application/json" \
+            -d "$payload" \
+            "$DISCORD_WEBHOOK_URL"
+      
+      # 실패 시 롤백
+      - name: Rollback on failure
+        if: failure()
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'SSH'
+            set -euo pipefail
+            
+            echo "🔄 롤백 시작..."
+            
+            # 1) 현재 H2O 포트 확인
+			      CURRENT_H2O_PORT=$(grep -oP '(?<=127.0.0.1:)\d+' /etc/h2o/h2o.conf | head -1)
+			      echo "현재 H2O 포트: $CURRENT_H2O_PORT"
+      
+            # 2) 실행 중인 서비스 확인
+            if systemctl is-active --quiet spring-8080; then
+              if systemctl is-active --quiet spring-8081; then
+                # 둘 다 실행 중이면 8081이 실패한 새 버전: 8081 -> 8080 롤백 필요
+                NEW_SERVICE=spring-8081
+                OLD_SERVICE=spring-8080
+                NEW_PORT=8081
+                OLD_PORT=8080
+                
+                # 실패한 새 버전 종료
+		            echo "실패한 배포 종료: $NEW_SERVICE"
+		            sudo systemctl stop $NEW_SERVICE
+		            
+		            # H2O 포트 롤백
+		            if [ "$CURRENT_H2O_PORT" = "$NEW_PORT" ]; then
+			            echo "H2O 설정 롤백: $NEW_PORT → $OLD_PORT"
+			            sudo sed -i "s/:${NEW_PORT}/:${OLD_PORT}/" /etc/h2o/h2o.conf
+			            sudo systemctl reload h2o
+			          fi
+              else
+                # 8080만 실행 중 (이미 롤백된 상태)
+                echo "이미 롤백한 상태"
+              fi
+            elif systemctl is-active --quiet spring-8081; then
+	            # 8081만 실행(처음 배포 실패): 8081 -> 8080 롤백 필요
+	            NEW_SERVICE=nextjs-8081
+              OLD_SERVICE=nextjs-8080
+              NEW_PORT=8081
+              OLD_PORT=8080
+              
+              echo "8081만 실행(처음 배포 실패)"
+              
+              # 기존 버전(8080) 재시작
+              echo "기존 버전 재시작: $OLD_SERVICE"
+              sudo systemctl start $OLD_SERVICE
+              
+              # 기존 버전 기동 대기
+              sleep 10
+              
+              # 기존 버전 헬스체크
+              for i in {1..10}; do
+                if curl -fsS "http://localhost:${OLD_PORT}/" > /dev/null 2>&1; then
+                  echo "✅ 기존 버전 재시작 성공"
+                  break
+                fi
+                
+                if [ $i -eq 10 ]; then
+                  echo "❌ 기존 버전 재시작 실패"
+                  exit 1
+                fi
+                
+                sleep 3
+              done
+              
+              # H2O 포트를 기존 버전으로 롤백
+              echo "H2O 설정 롤백: $NEW_PORT → $OLD_PORT"
+              sudo sed -i "s/:${NEW_PORT}/:${OLD_PORT}/" /etc/h2o/h2o.conf
+              sudo systemctl reload h2o
+              
+              # 실패한 새 버전 종료
+              echo "실패한 배포 종료: $NEW_SERVICE"
+              sudo systemctl stop $NEW_SERVICE
+              
+            else
+              # 시나리오 4: 둘 다 종료된 상태 - 수동 복구
+              echo "❌ 모든 서비스가 종료 - 수동 복구 필요"
+              exit 1
+            fi
+            
+            echo "✅ 롤백 완료"
+          SSH
+      
+      # 실패 알림
+      - name: Notify Discord on failure
+        if: failure()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          STEPS_JSON: ${{ toJson(steps) }}
+        shell: bash
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          
+          # 실패한 step id 추출
+          FAILED_IDS=$(echo "$STEPS_JSON" | jq -r '
+            to_entries[]
+            | select((.value.outcome == "failure") or (.value.conclusion == "failure"))
+            | .key
+          ' | tr '\n' ' ')
+          
+          # id -> step name 매핑
+          declare -A STEP_NAMES=(
+            [setup_ssh]="Setup SSH key"
+            [check_memory]="Check memory usage"
+            [deploy_start]="Deploy (Port Switching) - Prepare and Start"
+            [verify_process]="1) Process level (systemd)"
+            [verify_health]="2) Routing & healthcheck"
+            [verify_smoke]="3) Smoke test"
+            [switch_port]="Switch H2O and terminate old version"
+          )
+          
+          if [ -z "$FAILED_IDS" ]; then
+            FAILED_TEXT="(failed step unknown)"
+          else
+            FAILED_TEXT=""
+            for id in $FAILED_IDS; do
+              name="${STEP_NAMES[$id]}"
+              if [ -z "$name" ]; then name="$id"; fi
+              FAILED_TEXT="${FAILED_TEXT}- ${name}\n"
+            done
+          fi
+          
+          payload=$(jq -n \
+            --arg content "❌ **운영 서버 배포 실패**
+          **서비스**: Spring Boot
+          **환경**: Production
+          **브랜치**: \`${{ github.ref_name }}\`
+          **Run**: ${RUN_URL}
+          **상태**: 🔄 자동 롤백 완료
+          **담당자**: <@${{ github.actor }}>
+          
+          **Failed step(s)**:
+          ${FAILED_TEXT}" \
+            '{content: $content}')
+          
+          curl -sS -H "Content-Type: application/json" \
+            -d "$payload" \
+            "$DISCORD_WEBHOOK_URL"```
 </details>
