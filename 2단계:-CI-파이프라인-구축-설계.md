@@ -1073,14 +1073,14 @@ dev 순서 : main 브랜치 pr → 빌드 툴 캐시 → 정적 분석 → 테�
     1. TypeScript  
         - 방법: `tsc --noEmit`
     2. ESLint  
-        - ESLint는 코드 품질에 대한 정적분석으로 런타임 에러를 방지할 수 있다 -> ESLint 실패 시 CI 실패로 이어져야 한다.  
-        - 개발 서버에서는 개발 편의성을 위해 ESLint 설정파일에서 no-console와 같은 설정은 warn으로 설정할 필요가 있다.  
+        - ESLint는 코드 품질에 대한 정적분석으로 런타임 에러를 방지할 수 있다 -> ESLint 실패 시 CI 실패로 이어져야 합니다.
+        - 개발 서버에서는 개발 편의성을 위해 ESLint 설정파일에서 no-console와 같은 설정은 warn으로 설정할 필요가 있습니다.  
         - 방법: `npm run lint`
     3. Prettier  
-        - Prettier는 포맷터이므로 개발 서버에서는 실패해도 CI는 성공으로 설정한다.
+        - Prettier는 포맷터이므로 개발 서버에서는 실패해도 CI는 성공으로 설정합니다.
             - Prettier 실패에 대한 로그는 나오도록 설정
             - 추가적으로 ide에서 prettier 설정이 자동 적용되도록 설정
-        - 운영 서버 CI에서는 이미 개발 브랜치 CI에서 경고를 주고 ide 자동 적용도 설정했기 때문에 이후 코드 일관성을 위해 error로 적용한다.
+        - 운영 서버 CI에서는 이미 개발 브랜치 CI에서 경고를 주고 ide 자동 적용도 설정했기 때문에 이후 코드 일관성을 위해 error로 적용합니다.
         - 방법: `prettier --check .`
     4. npm audit  
         - 방법: `npm audit`
