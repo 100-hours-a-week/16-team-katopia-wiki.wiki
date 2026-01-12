@@ -696,8 +696,10 @@ dev 순서 : main 브랜치 pr → 빌드 툴 캐시 → 정적 분석 → 테�
     각 정적분석을 위해 정적 분석 툴을 사용합니다
 
     1. SpotBugs  
+        잠재적 버그 패턴을 검사합니다.  
         방법: `./gradlew spotbugsMain` 로 실행합니다.
     2. Checkstyle  
+        코드 컨벤션을 검사해 일관성을 유지시킵니다.  
         방법: `./gradlew checkstyleMain` 로 실행합니다.
 
     오류 발생 시
