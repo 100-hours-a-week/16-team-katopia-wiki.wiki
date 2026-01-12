@@ -863,7 +863,12 @@ JPA에서는 댓글이 독립 엔티티로서 라이프사이클(수정/삭제/�
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_votes_created_at_closed_at_author_id (created_at, closed_at, author_id)` | 작성자별 내 투표 전체 목록 최신순 정렬 및 조회 최적화, 종료되지 않은 투표 중 오래된 투표 조회 |
+| `idx_votes_author_id_created_at (author_id, created_at)` | [조회] 내 투표 보기 최적화 |
+| `idx_votes_author_id_closed_at (author_id, closed_at)` | [조회] `WHERE member_id != id` 기반인 진행 중인 다른 사람의 투표 보기 최적화 |
+
+투표는 사용자가 작성한 모든 투표(종료된 투표를 포함한)를 조회하는 기능과, 다른 사람의 진행 중인(종료되지 않은) 투표를 조회하는 기능이 있다.`(created_at, closed_at, author_id)` 와 같이 인덱스를 구성할 경우 첫 번째 컬럼이 범위 탐색을 수행하므로 두 번째 컬럼은 인덱스를 활용하지 못한다.
+
+따라서 `(author_id, created_at)`, `(author_id, closed_at)` 와 같이 두 인덱스를 구성했다.
 
 ## 5. 향후 확장성 고려
 
