@@ -397,8 +397,10 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 | 1 | id | BIGINT | PK | 게시글 식별자 | 대리키 사용으로 안정적인 조인 및 단순한 참조 제공 |
 | 2 | member_id | BIGINT | FK, NN | 작성자 ID | 작성자 기준 목록 조회(마이페이지), 접근 제어 판단 기준 |
 | 3 | content | VARCHAR(200) | NN | 게시글 본문 | 요구사항(최대 200자)을 DB 제약으로 강제하여 정책 위반 차단 |
-| 4 | created_at | DATETIME | NN | 작성일 | 피드/탐색 화면 최신순 정렬 기준 |
-| 5 | updated_at | DATETIME | NN | 수정일 | 게시글 수정 이력 추적, 캐시 무효화 근거 |
+| 4 | likeCount | BIGINT | NN | 좋아요 수 | 좋아요 수 집계 필드, 기본값 0 |
+| 5 | commentCount | BIGINT | NN | 댓글 수 | 좋아요 수 집계 필드, 기본값 0 |
+| 6 | created_at | DATETIME | NN | 작성일 | 피드/탐색 화면 최신순 정렬 기준 |
+| 7 | updated_at | DATETIME | NN | 수정일 | 게시글 수정 이력 추적, 캐시 무효화 근거 |
 
 ## 4. 인덱스 정의 및 근거
 
