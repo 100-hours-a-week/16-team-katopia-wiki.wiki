@@ -1,1 +1,18 @@
-[6단계: Kubernetes(AWS ECS or EKS)기반 배포 자동화](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Cloud-Wiki)
+# 6단계 : Kubernetes(AWS ECS or EKS)기반 배포 자동화
+
+### 목차
+1. [ECS와 EKS의 차이점](#ecs와-eks의-차이점)
+2. [상황별 최적의 서비스](#상황별-최적의-서비스)
+3. [ECS, EKS 운영 시 필요한 요소](#ecs-eks-운영-시-필요한-요소)
+4. [다이어그램](#다이어그램)
+5. [추가 자료](#추가-자료)
+
+# ECS와 EKS의 차이점
+
+# 상황별 최적의 서비스
+
+# ECS, EKS 운영 시 필요한 요소
+
+# 다이어그램
+
+# 추가 자료
