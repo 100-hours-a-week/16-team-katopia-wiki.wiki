@@ -122,7 +122,7 @@ Reverse Proxy로 ALB를 선택해 요청을 Private Subnet의 인스턴스로 �
 - Next.js에서 SSR 이미지 최적화를 위해 next/image 컴포넌트를 사용한다면 이 때 Sharp 라이브러리가 필요합니다.  
 
 #### Spring Boot
-eclipse-temurin:21-jre-slim
+amazoncorretto:21-slim
 #### Next.js
 node:20-slim
 
@@ -141,7 +141,7 @@ node:20-slim
 
 ```Dockerfile
 # Build stage
-FROM eclipse-temurin:21-jdk-slim AS builder
+FROM amazoncorretto:21-slim AS builder
 WORKDIR /build
 
 # 1. 의존성 파일 복사 - 캐싱해 사용합니다
@@ -160,7 +160,7 @@ RUN ./gradlew bootJar -x test --no-daemon && \
     java -Djarmode=layertools -jar build/libs/*.jar extract
 
 # Runtime stage
-FROM eclipse-temurin:21-jre-slim
+FROM amazoncorretto:21-slim
 WORKDIR /app
 
 # 1. 보안: root 사용자 대신 전용 유저 생성
