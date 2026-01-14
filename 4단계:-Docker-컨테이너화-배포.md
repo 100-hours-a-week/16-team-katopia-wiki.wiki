@@ -264,10 +264,105 @@ AWS Secret Manager 사용 + ec2 런타임에 시크릿 값 주입
 - 각 컨테이너별 CPU/Memory 제한값 설정
 
 # 이미지 생성 및 관리 방안
-- Dockerfile 주요 내용
-- 이미지 태깅 및 레지스트리
-    - 태그 규칙
-    - **이미지 저장소** 사용 계획 및 선정 이유
+## 이미지 태깅 전략
+---
+- 결론: `{이미지 이름}{환경}{Git hash 앞 7자리}`
+	- 이미지 이름은 fit-check
+	- 환경은 prod, staging
+	- Git hash는 총 40자리 SHA1의 해시 값 중 7자리만을 사용합니다.
+### 이미지 태깅 목적
+- 이미지는 prod와 staging을 구분하여 롤백을 고려합니다.
+- 이미지에 대해 매칭 되는 코드를 추적할 수 있어야 합니다.
+### 본문
+- 도커 이미지에서 latest 태그는 보통 가장 최신 이미지 버전을 가져온다고 생각합니다. 하지만 그렇지 않습니다. 엄밀히 이야기하면 latest는 태그를 붙이지 않거나 latest라고 명시적으로 푸시한 것을 의미합니다.
+- 레지스트리를 불변 태그로 구성하지 않는 이상 같은 태그로 올리는 것을 막을 수 없습니다. 예를 들어 누군가 1.0.0으로 올렸는데 이후에 다른 이미지 내용으로 1.0.0으로 올리면 이를 막을 수 없습니다.
+- 시맨틱(major.minor.patch)을 적용할만큼 팀원이 많지 않고, 볼륨이 크지 않습니다. 빠른 검증을 위해 이를 사용하지 않고, 환경과 git hash를 통해 이미지를 분류합니다.
+- Immutable Tags를 적용하여 태그가 중복 되었을 때를 방지합니다.
+
+<details>
+<summary>🚀 CI/CD: Build and Push Workflow 상세 코드</summary>
+
+```yaml
+name: Build and Push
+
+on:
+  push:
+    branches: [main, dev]
+
+env:
+  ECR_REGISTRY: 123456789012.dkr.ecr.ap-northeast-2.amazonaws.com
+  IMAGE_NAME: fashion-sns-backend
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+      
+      - name: Get metadata
+        id: meta
+        run: |
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          echo "sha=$SHORT_SHA" >> $GITHUB_OUTPUT
+          
+          BRANCH=${GITHUB_REF#refs/heads/}
+          if [ "$BRANCH" == "main" ]; then
+            ENV="prod"
+          else
+            ENV="staging"
+          fi
+          echo "env=$ENV" >> $GITHUB_OUTPUT
+      
+      - name: Configure AWS and Login
+        # ... (생략)
+      
+      - name: Build
+        run: |
+          docker build -t $IMAGE_NAME:build .
+      
+      - name: Tag images
+        run: |
+          ENV=${{ steps.meta.outputs.env }}
+          SHA=${{ steps.meta.outputs.sha }}
+          
+          # 같은 이미지에 2개 태그 붙이기
+          docker tag $IMAGE_NAME:build \
+            $ECR_REGISTRY/$IMAGE_NAME:$ENV-$SHA
+          
+          docker tag $IMAGE_NAME:build \
+            $ECR_REGISTRY/$IMAGE_NAME:$ENV-latest
+      
+      - name: Push all tags
+        run: |
+          # 2개 태그 모두 푸시
+          docker push $ECR_REGISTRY/$IMAGE_NAME --all-tags
+          
+          # 또는 개별 푸시
+          # docker push $ECR_REGISTRY/$IMAGE_NAME:$ENV-$SHA
+          # docker push $ECR_REGISTRY/$IMAGE_NAME:$ENV-latest
+```
+</details>
+
+### git commit hash
+#### 생성 원리
+```
+# Git Hash는 다음 정보들을 조합해서 생성
+SHA-1(
+  커밋 메시지 +
+  커밋 작성자 +
+  커밋 날짜/시간 +
+  부모 커밋 해시 +
+  파일 트리 전체 내용
+)
+```
+#### 7자리 16진수 해시
+- git hash는 40자리인데 이를 전부 넣기에 이미지 명이 너무 길어집니다. 때문에 github에서도 사용하는 7자리 해시를 사용하여 이미지를 분류합니다.
+- 가능한 조합: 0000000 ~ fffffff, 16^7 = 268,435,456 (약 2.68억 개)
+- 중복 될 가능성이 매우 낮음.
+- 하지만 중복 가능성도 있으니 구분하기 위해 라벨 도입을 고려 중입니다.
+- 이것이 문제가 된다면 이미지 자체에는 시간 정보를 unix timestamp로 넣고, 라벨에 git commit 정보를 기입하는 것을 고려 중입니다.
 
 # 한계
 
