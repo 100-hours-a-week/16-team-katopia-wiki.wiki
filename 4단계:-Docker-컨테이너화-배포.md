@@ -283,7 +283,7 @@ Spring Boot(1,000MB) + 기존 Next.js(600MB) + 새 Next.js(600MB) + OS(1,000MB) 
 # 이미지 생성 및 관리 방안
 ## 이미지 태깅 전략
 ---
-- 결론: `{이미지 이름}{환경}{Git hash 앞 7자리}`
+- 결론: `{서비스 이름}:{환경}-{Git hash 앞 7자리}`
 	- 이미지 이름은 fit-check
 	- 환경은 prod, staging
 	- Git hash는 총 40자리 SHA1의 해시 값 중 7자리만을 사용합니다.
