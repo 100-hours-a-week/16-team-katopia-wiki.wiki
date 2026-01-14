@@ -255,6 +255,10 @@ CMD ["node", "server.js"]
 기존 CD 설계에서의 환경변수 관리 방식을 유지합니다.  
 [3단계: CD 파이프라인 구축](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/3%EB%8B%A8%EA%B3%84:-CD-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95)
 
+### 5. 인스턴스 스펙
+### 6. 자원 할당 계획
+    - 각 컨테이너별 CPU/Memory 제한값 설정
+
 AWS Secret Manager 사용 + ec2 런타임에 시크릿 값 주입
 - CICD의 서버에도 그리고 ec2 서버에도 시크릿 값이 저장되지 않습니다. AWS Secret Manager를 사용하고 ec2에서는 런타임에 환경변수로 시크릿값을 주입하기 때문에 시크릿 값이 메모리에만 올라가고 디스크에는 저장되지 않습니다. 따라서 저희는 가장 안전한 해당 방식으로 설계를 하였습니다.
 
