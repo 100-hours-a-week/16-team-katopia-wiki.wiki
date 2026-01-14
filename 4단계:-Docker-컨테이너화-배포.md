@@ -265,7 +265,7 @@ AWS Secret Manager 사용 + ec2 런타임에 시크릿 값 주입
 | Spring Boot | 0.8 vCPU | 700 MiB | 1,000 MiB |
 | Next.js | 0.6 vCPU | 300 MiB | 600 MiB |
 | OS 및 시스템 | 0.2 vCPU | 800 MiB | 1,000 MiB |
-| 배포 버퍼 | 0.4 vCPU | - | 약 1,240 MiB |
+| 배포 버퍼 | 0.4 vCPU |  | 1,240 MiB |
 
 #### 평상시 운영 환경
 Spring Boot(1,000MB) + Next.js(600MB) + OS(1,000MB) = 약 2.6 GiB (사용률 69%)  
