@@ -7,6 +7,31 @@
 - 기대 효과 (정량적 근거)
     - 시간, 요금 등
 
+# 컨테이너 구조 다이어그램
+## 구조도
+### 구조도 그림 위치
+
+### SLA
+(# 도커 도입 배경 및 전략)의 RPS 계산으로 단일 인스턴스로 V2의 MAU를 수용할 수 있다 판단했습니다. 또한 가용성 문제를 위해 SLA를 계산했습니다.
+#### 단일 인스턴스 + S3 + RDS
+0.995 * 0.999 * 0.995 = 0.9890
+0.011 * 720 = 7시간 53분/month
+#### 서비스별 인스턴스 + S3 + RDS
+0.995 * 0.995 * 0.999 * 0.995 = 0.9841
+0.016 * 720 = 11시간 31분/month  
+
+SLA 계산을 통해 단일 인스턴스 구조를 유지하기로 했습니다.
+패션 SNS의 특성 상 사진의 사용이 많고, 썸네일과 리스트에서 각각 다른 크기로 리사이징한 사진의 저장이 필요할 수 있습니다. 이 파일들을 충분히 관리하기 위해 S3를 사용합니다.
+Public subnet에 인스턴스를 두고 H2O를 웹서버로 사용하는 경우 SLA가 증가하는 문제가 발생해 ALB 사용으로 변경했습니다.(EC2 - 99.5% / ALB SLA - 99.99%) 
+
+### 서브넷 구성
+이전 설계에서 단일 인스턴스 구조를 유지하기 위해 인스턴스를 public subnet에 위치시켰습니다.
+사용자의 키, 몸무게, 성별 등 개인 정보를 많이 사용하는 서비스이기 때문에 보안을 위해 인스턴스를 private subnet에 배치해 외부의 접근을 차단했습니다.
+Reverse Proxy로 ALB를 선택해 요청을 Private Subnet의 인스턴스로 전달하는 구조로 변경했습니다.
+이후 V3의 MAU에서 ALB에 인스턴스를 연결해 스케일업이 가능합니다.
+
+## 컨테이너간 네트워크 설계
+
 # 시스템 아키텍처 (컨테이너 구조 다이어그램)
 
 ## 상황별 최적의 서비스
@@ -64,57 +89,145 @@ v1 기준 100명, v2 기준 1만명, v3기준 300만명의 MAU를 갖기 때문�
 
 도커를 사용하면 도커 이미지를 기반으로 EC2에 새로운 서버를 띄우기가 한결 편해집니다. 도커 이미지에는 서버가 올라가는 런타임환경과 빌드된 파일, 실행 코드가 전부 들어있기 때문에 각 서버별로 환경을 관리하지 않고 도커 이미지만 관리하면 됩니다. 따라서 EC2가 늘어날 수록 도커를 사용하는 것이 운영면에서 편리합니다. 
 
-하지만 도커가 끝이 아닙니다. 아래 도커와 ECS를 비교한 표를 보면 도커 + ec2 + asg + ami로 해야했던 오토스케일링을 ECS는 더욱 편리하게 자동화해줍니다. 선언형으로 컨테이너를 관리하기 때문에 CPU 사용률과 같은 지표로 ASG의 기능을 대신할 수 있습니다. 더욱이 ASG는 EC2 자체를 늘리는 것이지만 ECS는 컨테이너를 늘리는 것이기 때문에 EC2의 자원을 더욱 효과적으로 사용할 수 있습니다. 그럼에도 가격은 EC2 비용만 내기 때문에 사용하지 않을 이유가 없습니다. 
+# 기술 구조 명세
+## 컨테이너 명세
+### 베이스 이미지
+베이스 이미지는 2가지 기준으로 골랐습니다.
 
-저희 서비스는 마이크로서비스가 아니기 때문에 helm을 통한 구성이나 서비스 매쉬를 통한 서비스 로직의 분리가 크게 필요하지 않습니다. 따라서 ECS를 넘어서 EKS까지 구현할 필요는 없습니다. 하지만 시간이 남는다면 학습적인 차원에서 EKS를 도입하여 구현해보는 것도 좋다고 생각합니다. 
+1. 경량 베이스 이미지인가?
+2. 개발의 편리성을 가지고 있는가?
 
-### 3. 추가 자료
+|  | slim | alpine |
+|--|--|--|
+| 용량 | 30 ~ 50MB | 5MB |
+| C 라이브러리 | glic(일부 유틸리티 제거) | musl libc |
 
-#### 1. Docker , ECS 비교
+- 1단계 문서를 참고했을 때 현재 인스턴스 기준으로 일반적인 사용 상황에서 2GB의 램을 사용해 2GB의 여유를 가집니다. 이 단계까지는 단일 인스턴스를 유지해 서비스를 제공합니다. 따라서 베이스 경량 이미지를 사용해 os 프로세스가 사용하는 리소스양을 줄이고자 합니다.
+- 경량 베이스 이미지를 사용하기 위해 os가 없는 베이스 이미지를 사용하는 경우 수동 롤백 과정에서 개발자의 작업이 어려워진다는 단점이 있어 최소한의 os가 존재하는 베이스 이미지로 선정했습니다.
+- Next.js에서 SSR 이미지 최적화를 위해 next/image 컴포넌트를 사용한다면 이 때 Sharp 라이브러리가 필요합니다.
 
-|  | Docker + EC2(AMI + ASG) | ECS |
+#### Spring Boot
+eclipse-temurin:21-jre-slim
+#### Next.js
+node:20-slim
+
+### 이미지 레이어
+이미지 레이어에서 가장 중요한 것은 2가지 입니다.
+
+1. 레이어 순서 최적화
+2. 멀티 스테이지 빌드
+
+도커를 적용하고자 하는 이유 중 하나는 배포 시 변경된 레이어만 가져오는 효율성을 갖기 위해서입니다.
+이미지 레이어 순서 최적화와 멀티 스테이지 빌드를 통해 경량화된 이미지만 가져올 수 있습니다.
+
+#### Spring Boot
+```Dockerfile
+# Build stage
+FROM eclipse-temurin:21-jdk-slim AS builder
+WORKDIR /build
+
+# 1. 의존성 파일 복사 - 캐싱해 사용합니다
+COPY gradle/wrapper gradle/wrapper
+COPY gradlew .
+COPY build.gradle settings.gradle ./
+
+# 2. 의존성 다운로드 - 캐싱해 사용합니다, build.gradle 변경시에만 재빌드합니다
+RUN ./gradlew dependencies --no-daemon
+
+# 3. 소스 코드 복사 및 빌드
+COPY src src
+
+# 4. 빌드 - JAR를 레이어로 분리
+RUN ./gradlew bootJar -x test --no-daemon && \
+    java -Djarmode=layertools -jar build/libs/*.jar extract
+
+# Runtime stage
+FROM eclipse-temurin:21-jre-slim
+WORKDIR /app
+
+# 1. 보안: root 사용자 대신 전용 유저 생성
+RUN addgroup --system spring && adduser --system --group spring
+USER spring:spring
+
+# 2. 레이어 복사
+COPY --from=builder /build/dependencies/ .
+COPY --from=builder /build/spring-boot-loader/ ./
+COPY --from=builder /build/snapshot-dependencies/ ./
+# application: 애플리케이션 코드 - 자주 변경되어 마지막 순서
+COPY --from=builder /build/application/ ./
+
+# 4. 헬스체크
+
+# 5. 실행
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+```
+JAR를 라이브러리 레이어와 애플리케이션 레이어로 나눠 코드만 수정되었을 때 경량된 이미지를 갖고 올 수 있도록 설정했습니다.
+
+#### Next.js
+```Dockerfile
+# Dependencies stage
+FROM node:24-slim AS deps
+WORKDIR /app
+
+# 1. 빌드에 필요한 시스템 패키지 설치
+# slim 이미지에는 없는 유틸리티 사용시 여기서 추가
+RUN ~
+
+# 2. 패키지 매니저 파일만 복사 - 캐싱해 사용합니다
+COPY package.json package-lock.json ./
+
+# 3. 의존성 설치
+RUN npm ci
+
+# Build stage
+FROM node:24-slim AS builder
+WORKDIR /app
+
+# 1. 의존성 복사
+COPY --from=deps /app/node_modules ./node_modules
+
+# 2. 소스 코드 복사
+COPY . .
+
+# 3. standalone 모드로 빌드 -> config 설정 필요
+RUN npm run build
+
+# Runner stage
+FROM node:24-slim AS runner
+WORKDIR /app
+
+# 1. 보안: root 사용자 대신 전용 유저 생성
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 nextjs
+
+# 2. 환경변수 설정
+
+# 3. standalone 모드 결과물만 복사
+COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+USER nextjs
+
+# 4. 헬스 체크
+
+# 5. 실행
+CMD ["node", "server.js"]
+```
+### 포트 설정
+
+| 서비스| 내부 포트 | 접근 범위 |
 | --- | --- | --- |
-| 오토스케일링 | ASG + AMI로 구현가능 | 서비스로 선언형 관리 |
-| 오토 힐링 | Systemd 설정 + 헬스체크로 구현 | 헬스체크 기반 자동 재시작/재배치 |
-| 컨테이너 관측(로그/메트릭) | 직접 에이전트 구성 및 중앙화 | CloudWatch 연동 |
-| 배포/업데이트 | 직접 대상그룹의 비율을 나눠서 구현 | 카나리, 블루-그린 서비스 설정으로 처리 |
-| Private subnet 배포 | SSM, bastion host 등으로 접속하여 직접 배포 | ECS endpoint만 설정하면 자동 배포 |
-| 권한/보안 | 인스턴스 IAM 설정 | Task 단위 IAM 설정 |
-| 자원 관리 | ASG로 자동 배포하기 위해선 도커 설치 + 컨테이너 자동배포 스크립트를 AMI로 만들어서 관리해야함 | 컨테이너 이미지만 관리 |
-| 가격 | 동일(Ec2 비용만 계산) | 동일(Ec2 비용만 계산) |
+| H2O | 80, 443 | public |
+| Next.js | 3000 | private |
+| Spring Boot | 8080 | private |
+| RDS (MySQL) | 3306 | 백엔드 컨테이너만 접근 (private) |
 
-#### 2. ECS, EKS 비교
+### 환경 변수 관리
+기존 CD 설계에서의 환경변수 관리 방식을 유지합니다.[3단계: CD 파이프라인 구축](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/3%EB%8B%A8%EA%B3%84:-CD-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95)
 
-|  | ECS | EKS |
-| --- | --- | --- |
-| 개념 | AWS 컨테이너 오케스트레이션 | Managed Kubernetes |
-| 생태계 | AWS 통합 위주 | Helm/CRD/Service Mesh 등의 k8s 생태계 |
-| 러닝 커브 | 낮음(구성 요소 적음) | 높음(k8s, 애드온, 네트워킹 등) |
-| 가격  | EC2 비용 | EC2 비용 + 컨트롤 플레인 시간당 과금 |
-| 클러스터 기능 확장 | x | CRD + Operator로 클러스터 기능 확장 가능 |
-| 정책 강제/검증 | IAM + CICD 파이프라인에서 관리 | API 요청 단계에서 정책 관리 |
-| 워크로드 타입 다양성(StatefulSet, DaemonSet, Job, CronJob) | 스케줄 태스크로 구현 가능. statefulSet은 불가 | 표준화된 컨트롤러 사용 가능 |
-
-
-- 논리적/물리적 구조도
-    - EC2 내부에서 컨테이너가 어떻게 배치되는지
-    - 서브넷 구성
-    - 세션은 어떻게? + 위치
-- 네트워크 구조
-    - 컨테이너 간 네트워크의 필요성 + 이유
-    - 컨테이너 간 네트워크 설계
-
-# 기술 구성 명세
-- 컨테이너별 상세 정보 + 이유
-    - 베이스 이미지, 이미지 레이어
-    - 버전 → 이전 문서 참조
-    - 포트 포워딩 설정 (예: 80:80, 8080:8080)
-    - 환경 변수 관리 전략
-- 데이터 볼륨 전략
-- 컨테이너 스펙 + 인스턴스 스펙
-- 자원 할당 계획
-    - 각 컨테이너별 CPU/Memory 제한값 설정
-- 오토 스케일링의 필요성
+AWS Secret Manager 사용 + ec2 런타임에 시크릿 값 주입
+- CICD의 서버에도 그리고 ec2 서버에도 시크릿 값이 저장되지 않습니다. AWS Secret Manager를 사용하고 ec2에서는 런타임에 환경변수로 시크릿값을 주입하기 때문에 시크릿 값이 메모리에만 올라가고 디스크에는 저장되지 않습니다. 따라서 저희는 가장 안전한 해당 방식으로 설계를 하였습니다.
 
 # 이미지 생성 및 관리 방안
 - Dockerfile 주요 내용
