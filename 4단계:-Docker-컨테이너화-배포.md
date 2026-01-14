@@ -39,6 +39,8 @@
 
 # 시스템 아키텍처
 
+<img width="531" height="811" alt="Image" src="https://github.com/user-attachments/assets/49a2faf3-0bc4-4723-913f-f6e200411871" />
+
 ## 상황별 최적의 서비스
 
 ### 1. 서비스 분석
