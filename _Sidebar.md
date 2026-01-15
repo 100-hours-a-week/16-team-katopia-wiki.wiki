@@ -16,6 +16,7 @@
 - [Backend Wiki](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Backend-Wiki)
 - [ERD](https://www.erdcloud.com/d/z6rxkLgWSe993c9M7)
 - [Table Definition Doc](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Table-Definition-Document)
+- [Architecture Decision Record](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Architecture-Decision-Record-%E2%80%90-Backend)
 
 <br/>
 
