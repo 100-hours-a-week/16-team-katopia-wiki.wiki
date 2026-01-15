@@ -1,6 +1,6 @@
 # 1. 다이어그램
 
-![도커 다이어그램.webp](attachment:1f4a0c89-1af1-44e4-8f4f-c57a02965037:도커_다이어그램.webp)
+![도커 다이어그램](https://github.com/user-attachments/assets/83f0a3d0-5a45-45df-b243-192f205a1b43)
 
 # 2. 인프라 설명
 
