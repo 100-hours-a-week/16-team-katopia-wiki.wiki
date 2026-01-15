@@ -279,7 +279,7 @@ Spring Boot(1,000MB) + 기존 Next.js(600MB) + 새 Next.js(600MB) + OS(1,000MB) 
 - Immutable Tags를 적용하여 태그가 중복 되었을 때를 방지합니다.
 
 <details>
-<summary>🚀 CI/CD: Build and Push Workflow 상세 코드</summary>
+<summary>CI/CD: Build and Push Workflow 상세 코드</summary>
 
 ```yaml
 name: Build and Push
