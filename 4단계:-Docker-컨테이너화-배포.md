@@ -116,7 +116,7 @@ MySQL이 경우 RDS를 사용하였습니다. RDS는 자동백업, 메트릭을 
 
 별도의 로깅, 모니터링 툴을 띄우지 않고 CloudWatch를 통해 중앙화 된 관측 시스템을 구현하였습니다. CloudWatch를 사용하면 ASG로 띄어지는 서버에 별도의 프로그램 설치 없이 모니터링이 가능합니다. 따라서 운영 편의성을 위해 Cloudwatch를 사용하였습니다. 
 
-## 6. 예상 비용(월간)
+## 6. 월간 예상 비용
 
 EC2(10개) -  Spring (2), NextJS (2), Redis Cluster(6) ⇒ t2.small 기준  180USD
 
