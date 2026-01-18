@@ -325,7 +325,8 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
 | ERD 관계 | 비식별관계 | 팔로우는 관계 자체가 식별단위이지만, JPA 개발 편의성을 고려해 식별관계 채택 |
-| 식별키 | 대리키: id, 복합 유니크 제약: (follower_id, followed_id) | 동일 관계 중복 방지(핵심 제약). 맞팔은 (A,B)와 (B,A) 2건으로 표현 |
+| 식별키 | 대리키: id,
+복합 유니크 제약: (follower_id, followed_id) | 동일 관계 중복 방지(핵심 제약). 맞팔은 (A,B)와 (B,A) 2건으로 표현 |
 | JPA 대리키 | Y | JPA 개발 편의성을 고려해 대리키(id) 사용 |
 | 연관관계 | members 1:N (follows as follower),  members 1:N (follows as followed) | 사용자 한 명은 여러 팔로우 관계의 “행위자/대상자”가 될 수 있음 |
 
@@ -349,8 +350,10 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_follower_followed_status (follower_id, followed_id)` | 팔로잉 여부 조회 최적화, 중복 팔로우 방지 |
-| `idx_followed_status (followed_id)` | 팔로워 목록 조회 최적화, 나를 팔로우한 사용자에게 신규 게시글 알림, 나를 팔로우하면 나에게 알림 |
+| `idx_follower_followed_status (follower_id, followed_id)` | [조회] 팔로잉 여부 조회 최적화. [정합성] 중복 팔로우 방지. |
+| `idx_followed_status (followed_id)` | [조회] 팔로워 목록 조회 최적화, 나를 팔로우한 사용자에게 신규 게시글 알림, 나를 팔로우하면 나에게 알림 |
+
+팔로우 여부 확인·팔로워/팔로잉 목록 조회라는 고정된 쿼리 패턴을 위해 (follower_id, followed_id) UNIQUE 인덱스로 정합성을 보장하고, followed_id 단일 인덱스로 역방향 조회 성능을 보완했다.
 
 ## 5. 향후 확장성 고려
 
