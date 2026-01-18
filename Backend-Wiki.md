@@ -138,9 +138,7 @@ deploy   | 배포 관련
 <br />
 
 ## API
-1. [API 인증 흐름](API 인증 흐름 링크)
-2. [API 응답 규격](응답 규격 링크)
-3. [에러 메세지 목록](에러 목록 링크)
+[API 자세히 보기](https://docs.google.com/spreadsheets/d/10QNm66qYIvJwIJHZGhhnbBlGwRMCfsWmgjfCvbh-YXQ/edit?gid=0#gid=0)
 
 <br />
 
