@@ -243,8 +243,7 @@ ERD 관점에서 `member_styles`는 `members`에 종속되는 값(사용자가 �
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
 | 식별/비식별 관계 | 비식별 관계 | `member_styles`는 사용자에 종속되며, PK가 `member_id`를 포함(사용자 없이는 레코드 존재 불가) |
-| 식별키 | 대리키(id),
-복합 유니크 제약(member_id, style) | 관계 자체가 의미를 가지며, 동일 사용자의 동일 스타일 중복을 DB 레벨에서 원천 차단 |
+| 식별키 | 대리키(id), 복합 유니크 제약(member_id, style) | 관계 자체가 의미를 가지며, 동일 사용자의 동일 스타일 중복을 DB 레벨에서 원천 차단 |
 | JPA 대리키 | Y | JPA 개발 편의성을 고려해 대리키(id) 사용 |
 | 연관관계 | members(1) : member_styles(N) | 한 사용자은 여러 스타일을 가질 수 있음(단, 최대 2개는 서비스 정책) |
 
@@ -283,7 +282,10 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_member_styles_style (style)` | [조회] `WHERE style=?` 기반 유사 스타일 사용자 검색 |
+| `uk_member_styles_member_style (member_id, style)` | **[정합성]** 동일 사용자의 동일 스타일 중복 등록을 DB 레벨에서 원천 차단**[조회]** 사용자 프로필 조회 시 `WHERE member_id = ?` 기반 스타일 목록 조회 최적화 |
+| `idx_member_styles_style (style)` | **[조회]** `WHERE style = ?` 기반 유사 스타일 사용자 검색, 추천·통계 처리 시 사용 |
+
+`member_styles` 조회 패턴이 명확한 보조 테이블 이므로 (member_id, style) 복합 UNIQUE 인덱스로 정합성을 보장하고, style 단일 인덱스 조회에 대해서만 최적화했다.
 
 ## 5. 향후 확장성 고려
 
