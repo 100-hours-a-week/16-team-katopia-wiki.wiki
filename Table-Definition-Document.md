@@ -1180,6 +1180,10 @@ actor 닉네임/프로필은 알림 목록에 항상 노출되므로, 목록 조
 | --- | --- |
 | `pk_notification_targets (notification_id)` | 1:1 식별 |
 
+이 테이블은 `notifications` 조회 이후 notification_id를 이용한 단건 조회 전용 테이블입니다.
+
+따라서 `notification_id` 단독 인덱스(= PK)만으로 알림 대상 리소스 매핑 조회 및 식별과 notifications와의 1:1 관계 보장을 단일 인덱스 탐색으로 처리 가능합니다.
+
 ## 5. 향후 확장성 고려
 
 | 확장 요구 | 대응 방안 |
