@@ -3,13 +3,16 @@
 
 [ERD 보기](https://www.erdcloud.com/d/z6rxkLgWSe993c9M7)
 
----
+<br/>
 
 
-## 목차
+# 목차
 
-[Members](#1-Members)
-[Profile](#2-Profile)
+- [Members](#1-Members)
+- [Profile](#2-Profile)
+- [Refresh Tokens](#3-Refresh Tokens)
+
+<br/>
 
 
 
@@ -149,9 +152,7 @@
 
 <!------------refresh_tokens------------>
 
-<details>
-  <summary>3. refresh_tokens</summary>
-  <div markdown="1">
+# 3. Refresh Tokens
 
 ## 1. 테이블 설명
 
