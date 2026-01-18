@@ -10,7 +10,7 @@
 
 - [Members](#1-Members)
 - [Profile](#2-Profile)
-- [Refresh Tokens](#3-Refresh Tokens)
+- [Refresh Tokens](#3-Refresh-Tokens)
 
 <br/>
 
