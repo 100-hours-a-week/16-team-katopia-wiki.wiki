@@ -1105,7 +1105,13 @@ actor 닉네임/프로필은 알림 목록에 항상 노출되므로, 목록 조
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `idx_notifications_recipient_read_created (recipient_id, read_at, created_at)` | 알림함 조회: 수신자 + 안읽음 우선 + 최신순 |
+| `idx_notifications_recipient_created (recipient_id, created_at)` | 알림함 조회 시 수신자 기준 필터링 + 최신순 페이지네이션 최적화 |
+
+복합 인덱스 `(recipient_id, created_at)`를 통해 수신자 기준 알림 조회, 생성일 기준 최신순 정렬을 단일 인덱스 탐색으로 처리 가능하도록 설계했습니다.
+
+테이블 특성상 알림 목록에서는 `actor_nickname_snapshot`, `message` 등 다양한 컬럼을 함께 조회해야 하므로, `read_at` 또는 기타 컬럼을 포함한 커버링 인덱스는 테이블 접근을 제거할 수 없어 성능 이점이 크지 않을 것으로 판단해 채택하지 않았습니다.
+
+또한 `read_at` 알림 읽음 여부를 판단하는 UI 표현에 사용되지만, 읽음 처리 시 UPDATE가 빈번히 발생하는 컬럼이므로 조회 패턴이 명확한 `(recipient_id, created_at)`만 유지하는 것이 더 적절하다고 판단했습니다.
 
 ## 5. 향후 확장성 고려
 
