@@ -47,7 +47,7 @@
 | No | 컬럼 | 타입 | 제약 | 설명 | 설계 근거 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | id | BIGINT | pk | 사용자 식별자 | 대리키로 조인/인덱싱 안정성 확보. 도메인 값 변경과 무관 |
-| 2 | email | VARCHAR(320) | | 카카오 계정 이메일 | RFC 기준 최대 길이. 연락/표시 목적의 보조 식별자로 사용. 가입 기준은 소셜 식별자로 판단. 중복 닉네임 허용 및 이메일이 제공되지 않는 경우 허용. |
+| 2 | email | VARCHAR(320) |  | 카카오 계정 이메일 | RFC 기준 최대 길이. 연락/표시 목적의 보조 식별자로 사용. 가입 기준은 소셜 식별자로 판단. 중복 닉네임 허용 및 이메일이 제공되지 않는 경우 허용. |
 | 3 | nickname | VARCHAR(20) | unique, nn | 닉네임 | 탈퇴 시 `deleted_{id}`로 치환하여 UNIQUE 유지 + 재사용 허용 |
 | 4 | oauth2_user_id | BIGINT | unique, nn | 소셜로그인 사용자 고유 ID | 로그인 식별 기준. 이메일 변경/미제공 리스크 회피 |
 | 5 | profile_image_url | VARCHAR(1024) |  | 프로필 이미지 URL | AWS S3 키 최대 길이. 탈퇴 시 기본 이미지로 치환 |
@@ -68,7 +68,7 @@
 | `uk_members_oauth2_user_id (oauth2_user_id)` | [정합성] oauth2_user_id 중복 방지. [조회] `WHERE oauth2_user_id=?` 기반 사용자 조회 최적화. |
 | `uk_members_nickname (nickname)` | [정합성] nickname 중복 방지. [조회] `WHERE nickname=?` 기반 사용자 검색/중복 검증 최적화. |
 
-실시간 알림 대상 여부를 빠르게 판단하기 위한 커버링 인덱스 `covering_idx_members_notification_target (id, enable_realtime_notification)`는, 클러스터드 인덱스(PK)를 통해 단건 조회 시 `enable_realtime_notification` 컬럼만 읽는 것과 비교해 유의미한 성능 차이가 발생할지는 불확실하다. 또한 현재 알림 전송은 단건 대상(알림 수신자 1명) 기준으로 동작하므로, 불필요한 쓰기 비용을 줄이기 위해 초기 설계에서는 제외하고, 운영 단계에서 트래픽 및 다건 필터링 패턴 발생 여부를 기준으로 선택적으로 적용할 예정이다.
+실시간 알림 대상 여부를 빠르게 판단하기 위한 커버링 인덱스 `covering_idx_members_notification_target (id, enable_realtime_notification)`는, 클러스터드 인덱스(PK)를 통해 단건 조회 시 `enable_realtime_notification` 컬럼만 읽는 것과 비교해 유의미한 성능 차이가 발생할지는 불확실하다. 따라서 초기 설계에서는 제외하고, 운영 단계에서 트래픽 및 다건 필터링 패턴 발생 여부를 기준으로 선택적으로 적용할 예정이다.
 
 ## 5. 향후 확장성 고려
 
@@ -107,7 +107,8 @@
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
 | ERD 관계 성격 | 비식별 관계 | 집계는 members에 종속되지만, 집계 레코드는 “파생 데이터”이므로 식별관계로 강제하기보다 독립 PK + UNIQUE(member_id)로 유연하게 운영 |
-| 식별키 | 대리키(id), 유니크 제약: (member_id) | 레코드 단위 관리/확장을 위해 대리키 사용. 단, 1:1 보장을 위해 member_id UNIQUE 제약 |
+| 식별키 | 대리키(id), 
+유니크 제약: (member_id) | 레코드 단위 관리/확장을 위해 대리키 사용. 단, 1:1 보장을 위해 member_id UNIQUE 제약 |
 | JPA 대리키 | Y | 관리/확장 및 JPA 개발 편의성을 고려해 대리키(id) 사용 |
 | 연관관계 | members(1) : profile(1) | 한 회원은 하나의 프로필 집계만 가진다. |
 
@@ -130,7 +131,11 @@
 
 | 인덱스 정의 | 사용 근거 |
 | --- | --- |
-| `uk_profile_member_id (member_id)` |	[정합성] 중복 컬럼 생성 방지. [조회] `WHERE member_id=?` 기반 사용자 조회 최적화. |
+| `uk_profile_member_id (member_id)` | [정합성] 중복 컬럼 생성 방지. [조회] `WHERE member_id=?` 기반 사용자 조회 최적화. |
+
+`profile`테이블은 회원 1명당 정확히 1행만 존재하는 집계 테이블이며, 모든 조회는 `member_id`기준 단건 조회 패턴으로 고정됩니다.
+
+쓰기 패턴이 단순(팔로우/언팔로우, 게시글 생성 삭제)하고, 집계 정보에 대한 커버링 인덱스는 개선 효과가 미미할 것으로 예상되어 단일 컬럼 인덱스로 설계합니다.
 
 ## 5. 향후 확장성 고려
 
