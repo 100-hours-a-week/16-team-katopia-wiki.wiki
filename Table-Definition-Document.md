@@ -325,8 +325,7 @@ Enum STYLE_TYPE { // 선호스타일은 고정된 도메인을 사용하므로 E
 | 구분 | 정의 | 근거 |
 | --- | --- | --- |
 | ERD 관계 | 비식별관계 | 팔로우는 관계 자체가 식별단위이지만, JPA 개발 편의성을 고려해 식별관계 채택 |
-| 식별키 | 대리키: id,
-복합 유니크 제약: (follower_id, followed_id) | 동일 관계 중복 방지(핵심 제약). 맞팔은 (A,B)와 (B,A) 2건으로 표현 |
+| 식별키 | 대리키: id, 복합 유니크 제약: (follower_id, followed_id) | 동일 관계 중복 방지(핵심 제약). 맞팔은 (A,B)와 (B,A) 2건으로 표현 |
 | JPA 대리키 | Y | JPA 개발 편의성을 고려해 대리키(id) 사용 |
 | 연관관계 | members 1:N (follows as follower),  members 1:N (follows as followed) | 사용자 한 명은 여러 팔로우 관계의 “행위자/대상자”가 될 수 있음 |
 
