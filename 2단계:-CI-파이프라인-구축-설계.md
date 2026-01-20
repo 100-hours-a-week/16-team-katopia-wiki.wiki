@@ -82,7 +82,7 @@
 ## 각 브랜치 별 CI Pipeline
 
 ### Dev Environment (staging server)
-**트리거**: `dev` 브랜치로의 PR
+**트리거**: `dev` 브랜치로의 push
 
 **파이프라인**:
 1. Setup & 의존성 캐시
@@ -104,8 +104,9 @@
 2. 정적 분석 및 코드 품질 검사
 3. **전체 테스트 (단위 + 통합 + E2E)**
 4. 빌드
-5. Production 서버 배포
-6. 실패 시 Discord 알림
+5. Merge 시 CD 동작
+6. Production 서버 배포
+7. 실패 시 Discord 알림
 
 **목적**: 완전한 품질 검증으로 프로덕션 안정성 보장
 
@@ -119,7 +120,7 @@
 
 ## 1. CI 실패 흐름도
 ```
-PR 생성/업데이트 → CI 실행 → 실패 → Discord 알림 → 원인 분석 → 수정 후 재푸시 → CI 재실행
+dev 브랜치 push → CI 실행 → 실패 → Discord 알림 → 원인 분석 → 수정 후 push → CI 재실행
 ```
 
 ## 2. 실패 유형별 대응
