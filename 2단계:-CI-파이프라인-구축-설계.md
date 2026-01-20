@@ -1111,7 +1111,7 @@ name: CI (feature) - Spring (Checkstyle/SpotBugs/Test/Build)
 on:
   push:
     branches:
-      - "feature/**"
+      - "feat/**"
   workflow_dispatch:
 
 permissions:
@@ -1166,7 +1166,7 @@ name: CI (feature) - Next.js (Static checks + Build)
 on:
   push:
     branches:
-      - "feature/**"
+      - "feat/**"
   workflow_dispatch:
 
 concurrency:
