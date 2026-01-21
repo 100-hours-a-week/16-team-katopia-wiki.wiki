@@ -7,4 +7,10 @@
 - [6단계: Kubernetes(AWS ECS or EKS)기반 배포 자동화](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/6%EB%8B%A8%EA%B3%84:-Kubernetes(AWS-ECS-or-EKS)%EA%B8%B0%EB%B0%98-%EB%B0%B0%ED%8F%AC-%EC%9E%90%EB%8F%99%ED%99%94)
 
 
+## 개발
 
+### FitCheck
+
+| 개발 | 운영 |
+| --- | --- |
+| [dev.fitcheck.kr](dev.fitcheck.kr) | [fitcheck.kr](fitcheck.kr) |
