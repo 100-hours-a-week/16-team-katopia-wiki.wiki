@@ -11,6 +11,6 @@
 
 ### FitCheck
 
-| 개발 | 운영 |
+| Dev(Staging) | Prod |
 | --- | --- |
 | [dev.fitcheck.kr](https://dev.fitcheck.kr) | [fitcheck.kr](https://fitcheck.kr) |
