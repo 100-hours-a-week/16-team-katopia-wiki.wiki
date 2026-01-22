@@ -13,6 +13,13 @@ pm2 logs nextjs --lines 100
 pm2 describe nextjs
 ```
 
+# pm2 사용
+pm2는 node.js 프로그램을 위한 프로세스 매니저입니다. [pm2 공식문서](https://pm2.keymetrics.io/docs/usage/quick-start/) 를 참고하여 진행하였습니다. 프로세스 및 로그 관리가 용이하여 선택하였습니다.
+
+
+`PM2 is a daemon process manager that will help you manage and keep your application online. Getting started with PM2 is straightforward, it is offered as a simple and intuitive CLI, installable via NPM.`
+
+
 # 인스턴스 재시작 시 nextjs 애플리케이션 자동 실행
 인스턴스가 재시작 되었을 시 nextjs도 자동으로 재시작하도록 하려 합니다. 리눅스 시스템 관리자인 systemd에게 명령하여 프로세스 매니저인 pm2를 재시작하도록 설정합니다. 이후 pm2 덤프 파일에 저장된대로 nextjs 프로세스를 재시작합니다. 아래 `sudo env ~` 명령어를 통해 설정합니다.
 
