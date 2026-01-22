@@ -14,7 +14,7 @@ pm2 describe nextjs
 ```
 
 # pm2 사용
-pm2는 node.js 프로그램을 위한 프로세스 매니저입니다. [pm2 공식문서](https://pm2.keymetrics.io/docs/usage/quick-start/) 를 참고하여 진행하였습니다. 프로세스 및 로그 관리가 용이하여 선택하였습니다.
+pm2는 node.js 프로그램을 위한 프로세스 매니저입니다. [pm2 공식문서](https://pm2.keymetrics.io/docs/usage/quick-start/) 를 참고하여 진행하였습니다. 프로세스 및 로그 관리가 용이하여 선택하였습니다. 아래는 공식 문서에 나와있는 pm2 개요입니다.
 
 
 `PM2 is a daemon process manager that will help you manage and keep your application online. Getting started with PM2 is straightforward, it is offered as a simple and intuitive CLI, installable via NPM.`
