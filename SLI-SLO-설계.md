@@ -48,7 +48,7 @@ SLI를 검증할 기능은 서비스의 핵심 기능인 인피니티 스크롤,
 | API-3 PostCommentsLatency (조회) | ≤ **500ms** | ≤ **1200ms** | ≤ 1**%** (99%) | 7d |
 | API-4 PostCreateLatency (작성) | ≤ **800ms** | ≤ **1500ms** | ≤ 1**%** (99%) | 7d |
 
-1
+
 # 참고자료
 - https://sre.google/sre-book/service-level-objectives/?utm_source=chatgpt.com
 - https://sre.google/workbook/implementing-slos/?utm_source=chatgpt.com
