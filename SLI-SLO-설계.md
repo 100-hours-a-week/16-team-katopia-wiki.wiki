@@ -14,12 +14,9 @@ SLI를 검증할 기능은 서비스의 핵심 기능인 인피니티 스크롤,
 
 | SLI ID | 이름 | 대상 기능 | 측정 시작/종료(정의) | Good | 실패(Error) 정의 | 수집 방식 |
 | --- | --- | --- | --- | --- | --- | --- |
-| RUM-1 | FeedNextPageReady | 인피니티 스크롤(다음 20개) | 시작: 스크롤 트리거 
-종료: **20개 아이템이 DOM에 렌더되어 사용자에게 보이는 시점** | duration ≤ SLO | 필수 API 실패 | JS 측정 → POST → 서버 메트릭화 |
-| RUM-2 | PostDetailReady | 게시글 상세 조회 | 시작: 상세 진입
-종료: **본문+좋아요+댓글 1페이지 표시 완료** | duration ≤ SLO | 필수 데이터 중 하나라도 실패 | JS 측정 → POST → 서버 메트릭화 |
-| RUM-3 | PostCreateComplete | 게시글 작성 | 시작: “작성 제출” 클릭
-종료: **작성 성공 응답 + 성공 UI** | duration ≤ SLO | 작성 API 실패 | JS 측정 → POST → 서버 메트릭화 |
+| RUM-1 | FeedNextPageReady | 인피니티 스크롤(다음 20개) | 시작: 스크롤 트리거 종료: **20개 아이템이 DOM에 렌더되어 사용자에게 보이는 시점** | duration ≤ SLO | 필수 API 실패 | JS 측정 → POST → 서버 메트릭화 |
+| RUM-2 | PostDetailReady | 게시글 상세 조회 | 시작: 상세 진입 종료: **본문+좋아요+댓글 1페이지 표시 완료** | duration ≤ SLO | 필수 데이터 중 하나라도 실패 | JS 측정 → POST → 서버 메트릭화 |
+| RUM-3 | PostCreateComplete | 게시글 작성 | 시작: “작성 제출” 클릭 종료: **작성 성공 응답 + 성공 UI** | duration ≤ SLO | 작성 API 실패 | JS 측정 → POST → 서버 메트릭화 |
 
 ## API SLI
 
