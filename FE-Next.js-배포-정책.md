@@ -21,6 +21,14 @@ sudo env PATH=$PATH:/usr/bin /usr/lib/nodejs24/lib/node_modules/pm2/bin/pm2 star
 - [Trigger 4] dump 파일 로드: 디스크에 저장된 pm2 save 데이터를 읽어옴.
 - [Final] Next.js 실행: Next.js 프로세스가 자동으로 다시 켜짐.
 
+<details>
+<summary>클릭하여 pm2 덤프 파일 위치 보기</summary>
+
+```
+[ec2-user@ip-10-0-1-170 nextjs]$ ls -l ~/.pm2/dump.pm2
+-rw-r--r--. 1 ec2-user ec2-user 4042 Jan 22 00:44 /home/ec2-user/.pm2/dump.pm2
+```
+</details>
 
 <details>
 <summary>클릭하여 실행 터미널 보기</summary>
