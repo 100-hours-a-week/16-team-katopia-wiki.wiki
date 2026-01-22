@@ -16,7 +16,7 @@
 - [6단계: Kubernetes(AWS ECS or EKS)기반 배포 자동화](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/6%EB%8B%A8%EA%B3%84:-Kubernetes(AWS-ECS-or-EKS)%EA%B8%B0%EB%B0%98-%EB%B0%B0%ED%8F%AC-%EC%9E%90%EB%8F%99%ED%99%94)
 
 # 배포 정책
-- [FE 배포 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/FE-Next.js-%EB%B0%B0%ED%8F%AC-%EC%A0%95%EC%B1%85)
+- [FE 배포 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/FE-Next.js-%EB%B0%B0%ED%8F%AC-%EB%B0%8F-CI---CD-%EC%A0%95%EC%B1%85)
 
 # 모니터링
 
