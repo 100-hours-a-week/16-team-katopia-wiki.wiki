@@ -2,6 +2,12 @@
 ```
 # pm2 프로세스 확인 명령
 pm2 status
+
+# pm2 실시간 로그
+pm2 logs nextjs
+
+# 프로세스 상세 정보
+pm2 describe nextjs
 ```
 
 # 인스턴스 재시작 시
