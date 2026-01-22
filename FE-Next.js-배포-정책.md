@@ -1,11 +1,19 @@
 # 인스턴스 재시작 시
-- 인스턴스 재시작 시 리눅스 시스템 관리자인 systemd에게 명령하여 next.js를 재시작하도록 설정합니다. 아래 `sudo env ~` 명령어를 통해 설정합니다.
+인스턴스 재시작 시 리눅스 시스템 관리자인 systemd에게 명령하여 next.js를 재시작하도록 설정합니다. 아래 `sudo env ~` 명령어를 통해 설정합니다.
+
 ```
 [ec2-user@ip-10-0-1-170 nextjs]$ pm2 startup
 [PM2] Init System found: systemd
 [PM2] To setup the Startup Script, copy/paste the following command:
 sudo env PATH=$PATH:/usr/bin /usr/lib/nodejs24/lib/node_modules/pm2/bin/pm2 startup systemd -u ec2-user --hp /home/ec2-user
 ```
+결론적으로 다음과 같은 순서로 재시작하게 됩니다.
+- [Trigger 1] 인스턴스 재부팅: EC2 인스턴스가 다시 시작됨.
+- [Trigger 2] systemd 서비스 실행: 리눅스 커널이 pm2-ec2-user.service를 자동으로 실행함.
+- [Trigger 3] pm2 resurrect 실행: 서비스 파일에 정의된 대로 PM2가 부활 명령을 수행함.
+- [Trigger 4] dump 파일 로드: 디스크에 저장된 pm2 save 데이터를 읽어옴.
+- [Final] Next.js 실행: Next.js 프로세스가 자동으로 다시 켜짐.
+
 
 <details>
 <summary>클릭하여 실행 터미널 보기</summary>
