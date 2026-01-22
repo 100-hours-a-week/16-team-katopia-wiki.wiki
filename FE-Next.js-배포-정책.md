@@ -3,8 +3,8 @@
 # pm2 프로세스 확인 명령
 pm2 status
 
-# pm2 실시간 로그
-pm2 logs nextjs
+# pm2 실시간 로그(100줄만 출력)
+pm2 logs nextjs --lines 100
 
 # 프로세스 상세 정보
 pm2 describe nextjs
