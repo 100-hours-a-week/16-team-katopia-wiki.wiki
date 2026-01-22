@@ -1,5 +1,3 @@
-# IaC를 활용한 인프라(VPC, EC2, SG) 변환
-
 # 1. IaC 도구선정
 
 | 항목 | Terraform | CloudFormation (CFN) | AWS CDK |
