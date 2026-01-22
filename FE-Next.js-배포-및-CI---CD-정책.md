@@ -137,7 +137,13 @@ $ pm2 unstartup systemd
 | `dateFormat` | `YYYY-MM-DD_HH-mm-ss` | 순환된 로그 파일명 뒤에 붙을 날짜 및 시간 형식입니다. |
 | `compress` | `false` | 이전 로그 파일을 압축(.gz)할지 여부입니다. (현재 비활성) |
 
-### 관련 관리 명령어
+## 로그 저장 흐름
+1. 실시간 기록: nextjs-out.log와 nextjs-error.log를 파일에 즉시 기록합니다.
+2. pm2-logrotate가 workerInterval 마다 파일들의 크기를 체크합니다.
+3. 파일 크기가 지정된 max_size 크기를 넘거나 rotateInterval가 지나면 파일의 이름을 dateFormat에 지정한대로 저장합니다.
+4. 이후 즉시 비어있는 새로운 nextjs-out.log 또는 nextjs-error.log 파일을 생성합니다.
+
+## 관련 관리 명령어
 ```bash
 # 전체 설정 값 확인
 pm2 conf pm2-logrotate
