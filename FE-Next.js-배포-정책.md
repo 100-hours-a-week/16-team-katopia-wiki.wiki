@@ -31,7 +31,7 @@ sudo env PATH=$PATH:/usr/bin /usr/lib/nodejs24/lib/node_modules/pm2/bin/pm2 star
 </details>
 
 <details>
-<summary>클릭하여 실행 터미널 보기</summary>
+<summary>클릭하여 sudo env 실행 터미널 보기</summary>
 
 
 ```
