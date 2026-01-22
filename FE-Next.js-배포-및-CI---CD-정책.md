@@ -19,6 +19,30 @@ pm2는 node.js 프로그램을 위한 프로세스 매니저입니다. [pm2 공�
 
 `PM2 is a daemon process manager that will help you manage and keep your application online. Getting started with PM2 is straightforward, it is offered as a simple and intuitive CLI, installable via NPM.`
 
+# 캐싱 전략
+```
+      # npm 의존성 캐시: setup-node에서 처리
+      - name: Set up Node 20 (+ npm dependency cache)
+        id: setup_node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            **/package-lock.json
+
+      # "중간 산출물" 캐시 (Next.js 빌드 캐시)
+      - name: Cache Next.js build cache (.next/cache)
+        id: cache_next_cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', '**/package-lock.json', 'next.config.*', 'tsconfig.json') }}
+          restore-keys: |
+            next-cache-${{ runner.os }}-
+```
+해당 코드를 통해 github 중앙 캐시 서버에 캐싱합니다. `setup-node@v4`을 통해 actions 컴퓨터의 ~/.npm의 파일들을 캐싱합니다. 이로써 node_modules를 만들 때 네트워크 비용을 줄이고, 캐싱 서버에서 값을 가져와 구성합니다. 현재 `--exclude=node_modules`를 CI 압축 시 사용하고 있으므로 배포 서버에서 다시 구성해야 합니다. 압축하여 캐싱된 ~/.npm 파일을 github 캐싱 서버에서 가져오고, node_modules를 구성하고, 변경된 사항을 npm ci를 통해 외부에서 가져와 구성합니다.
 
 # 인스턴스 재시작 시 nextjs 애플리케이션 자동 실행
 인스턴스가 재시작 되었을 시 nextjs도 자동으로 재시작하도록 하려 합니다. 리눅스 시스템 관리자인 systemd에게 명령하여 프로세스 매니저인 pm2를 재시작하도록 설정합니다. 이후 pm2 덤프 파일에 저장된대로 nextjs 프로세스를 재시작합니다. 아래 `sudo env ~` 명령어를 통해 설정합니다.
