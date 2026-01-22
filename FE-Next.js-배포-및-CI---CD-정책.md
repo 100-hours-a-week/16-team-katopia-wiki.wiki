@@ -1,5 +1,8 @@
 # 개요
 ```
+# 유저를 root에서 ec2-user로 변경
+su ec2-user
+
 # nextjs 프로세스 상태 확인 개요
 pm2 status
 
