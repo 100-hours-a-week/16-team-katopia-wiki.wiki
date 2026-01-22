@@ -122,3 +122,72 @@ $ pm2 unstartup systemd
 ```
 
 </details>
+
+# 로그 모니터링
+현재는 pm2를 사용하여 로그를 자동으로 생성하고 있습니다. 이때 로그가 무한히 쌓이게 되는 형상이니 pm2-logrotate를 이용해 오래된 로그를 지우는 등의 처리를 합니다.
+
+## PM2 Logrotate 주요 설정 요약
+
+| 설정 항목 | 값 | 설명 |
+| :--- | :--- | :--- |
+| `max_size` | `10M` | 로그 파일이 **10MB**가 되면 새로운 파일로 분리합니다. |
+| `retain` | `30` | 분리된 로그 파일을 최대 **30개**까지 보관하고 나머지는 삭제합니다. |
+| `workerInterval` | `30` | 30초마다 현재 로그 파일의 크기를 체크합니다. |
+| `rotateInterval` | `0 0 * * *` | 파일 크기와 상관없이 **매일 자정(00:00)**에 무조건 로그를 순환합니다. |
+| `dateFormat` | `YYYY-MM-DD_HH-mm-ss` | 순환된 로그 파일명 뒤에 붙을 날짜 및 시간 형식입니다. |
+| `compress` | `false` | 이전 로그 파일을 압축(.gz)할지 여부입니다. (현재 비활성) |
+
+### 관련 관리 명령어
+```bash
+# 전체 설정 값 확인
+pm2 conf pm2-logrotate
+
+# 보관 개수 수정 (예: 60개)
+pm2 set pm2-logrotate:retain 60
+
+# 설정 변경 후 모니터링
+pm2 logs pm2-logrotate
+```
+
+
+<details>
+<summary>클릭하여 pm2-logrotate 설치 로그 보기</summary>
+```
+[ec2-user@ip-10-0-1-170 ~]$ pm2 install pm2-logrotate
+[PM2][Module] Installing NPM pm2-logrotate module
+[PM2][Module] Calling [NPM] to install pm2-logrotate ...
+(node:23056) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:23056) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+
+added 161 packages in 8s
+
+21 packages are looking for funding
+  run `npm fund` for details
+[PM2][Module] Module downloaded
+[PM2][WARN] Applications pm2-logrotate not running, starting...
+[PM2] App [pm2-logrotate] launched (1 instances)
+Module: pm2-logrotate
+$ pm2 set pm2-logrotate:max_size 10M
+$ pm2 set pm2-logrotate:retain 30
+$ pm2 set pm2-logrotate:compress false
+$ pm2 set pm2-logrotate:dateFormat YYYY-MM-DD_HH-mm-ss
+$ pm2 set pm2-logrotate:workerInterval 30
+$ pm2 set pm2-logrotate:rotateInterval 0 0 * * *
+$ pm2 set pm2-logrotate:rotateModule true
+Modules configuration. Copy/Paste line to edit values.
+[PM2][Module] Module successfully installed and launched
+[PM2][Module] Checkout module options: `$ pm2 conf`
+┌────┬──────────────────┬─────────────┬─────────┬─────────┬──────────┬────────┬──────┬───────────┬──────────┬──────────┬──────────┬──────────┐
+│ id │ name             │ namespace   │ version │ mode    │ pid      │ uptime │ ↺    │ status    │ cpu      │ mem      │ user     │ watching │
+├────┼──────────────────┼─────────────┼─────────┼─────────┼──────────┼────────┼──────┼───────────┼──────────┼──────────┼──────────┼──────────┤
+│ 0  │ nextjs           │ default     │ N/A     │ fork    │ 7187     │ 5h     │ 0    │ online    │ 0%       │ 65.4mb   │ ec2-user │ disabled │
+└────┴──────────────────┴─────────────┴─────────┴─────────┴──────────┴────────┴──────┴───────────┴──────────┴──────────┴──────────┴──────────┘
+Module
+┌────┬──────────────────────────────┬───────────────┬──────────┬──────────┬──────┬──────────┬──────────┬──────────┐
+│ id │ module                       │ version       │ pid      │ status   │ ↺    │ cpu      │ mem      │ user     │
+├────┼──────────────────────────────┼───────────────┼──────────┼──────────┼──────┼──────────┼──────────┼──────────┤
+│ 1  │ pm2-logrotate                │ 3.0.0         │ 23084    │ online   │ 0    │ 0%       │ 8.4mb    │ ec2-user │
+└────┴──────────────────────────────┴───────────────┴──────────┴──────────┴──────┴──────────┴──────────┴──────────┘
+```
+</details>
