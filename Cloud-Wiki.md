@@ -22,3 +22,6 @@
 
 # SLI/SLO 설계 문서화
 - [SLI/SLI 설계](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/SLI-SLO-%EC%84%A4%EA%B3%84)
+
+# IaC
+- [IaC]
