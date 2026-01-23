@@ -32,3 +32,6 @@
     </td>
   </tr>
 </table>
+
+## 칸반 보드
+[칸반 보드](https://github.com/orgs/100-hours-a-week/projects/290/views/1)
