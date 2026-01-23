@@ -23,6 +23,7 @@
 
 # 정책
 - [FE Next.js 배포 및 CI CD 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/FE-Next.js-%EB%B0%B0%ED%8F%AC-%EB%B0%8F-CI---CD-%EC%A0%95%EC%B1%85)
+- [H2O 설정 및 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/H2O-%EC%84%A4%EC%A0%95-%EB%B0%8F-%EC%A0%95%EC%B1%85)
 
 # 모니터링
 
