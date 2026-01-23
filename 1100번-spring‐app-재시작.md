@@ -1,5 +1,3 @@
-# 1100번 spring-app 재시작
-
 systemctl로 등록해둔 spring-app이 퇴근 이후 1100번 재시작해버렸다. 
 
 ```bash
