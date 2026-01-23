@@ -28,6 +28,3 @@
 
 # 부하테스트
 - [부하테스트 설계](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EB%B6%80%ED%95%98-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%8B%9C%EB%82%98%EB%A6%AC%EC%98%A4-%EB%B0%8F-%EC%84%A4%EA%B3%84)
-
-# 트러블슈팅(spring 1100번 재시작)
-- [트러블슈팅](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/1100%EB%B2%88-spring%E2%80%90app-%EC%9E%AC%EC%8B%9C%EC%9E%91)
