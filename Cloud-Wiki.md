@@ -25,6 +25,7 @@
 - [FE Next.js 배포 및 CI CD 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/FE-Next.js-%EB%B0%B0%ED%8F%AC-%EB%B0%8F-CI---CD-%EC%A0%95%EC%B1%85)
 - [BE 배포 및 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/BE-%EB%B0%B0%ED%8F%AC-%EB%B0%8F-%EC%A0%95%EC%B1%85)
 - [H2O 설정 및 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/H2O-%EC%84%A4%EC%A0%95-%EB%B0%8F-%EC%A0%95%EC%B1%85)
+- [장애 알림 시스템 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EC%9E%A5%EC%95%A0-%EC%95%8C%EB%A6%BC-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%A0%95%EC%B1%85)
 
 # 모니터링
 
