@@ -97,12 +97,12 @@ rm -f "$NEXTJS_ROOT/$ARTIFACT_NAME"
 
 ## 2. 기술 스택별 상세 분석
 
-### 🟢 Spring (Java/JAR 기반)
+### Spring (Java/JAR 기반)
 Spring Boot 애플리케이션은 빌드 결과물이 단일 실행 파일인 **JAR** 형태로 나옵니다.
 * **롤백 방식**: 이전에 백업된 `{DATE}.jar` 파일을 `app.jar` 심볼릭 링크로 다시 연결한 후 서비스를 재시작합니다.
 * **관리 방식**: 리눅스 표준 서비스 관리자인 **systemd**를 통해 OS 레벨에서 프로세스를 관리하며, `start/stop` 시 약간의 JVM 부팅 시간이 소요됩니다.
 
-### 🔵 Next.js (Node.js/Directory 기반)
+### Next.js (Node.js/Directory 기반)
 Next.js는 빌드 시 `.next`, `node_modules`, `public` 등 수많은 파일이 생성되므로 디렉토리 단위로 관리합니다.
 * **롤백 방식**: `current` 심볼릭 링크가 가리키는 디렉토리를 이전 날짜의 디렉토리로 변경합니다.
 * **관리 방식**: Node.js 프로세스 매니저인 **PM2**를 사용합니다. `pm2 reload`를 통해 가동 중단 시간을 최소화(Zero-downtime)하며 롤백이 가능합니다.
