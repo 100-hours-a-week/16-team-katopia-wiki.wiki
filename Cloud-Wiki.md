@@ -28,6 +28,7 @@
 - [BE 배포 및 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/BE-%EB%B0%B0%ED%8F%AC-%EB%B0%8F-%EC%A0%95%EC%B1%85)
 - [H2O 설정 및 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/H2O-%EC%84%A4%EC%A0%95-%EB%B0%8F-%EC%A0%95%EC%B1%85)
 - [FE, BE 수동 롤백 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/FE,-BE-%EC%88%98%EB%8F%99-%EB%A1%A4%EB%B0%B1-%EC%A0%95%EC%B1%85)
+- [S3 이미지 관리 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/S3-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EA%B4%80%EB%A6%AC-%EC%A0%95%EC%B1%85)
 
 # 가이드
 - [AWS EC2 인스턴스 터미널 및 MySQL 서버 접근 가이드](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EC%84%9C%EB%B2%84-EC2-%EC%A0%91%EC%86%8D-%EB%B0%8F-MySQL-%EC%84%9C%EB%B2%84-%EC%A0%91%EC%86%8D-%EA%B0%80%EC%9D%B4%EB%93%9C)
