@@ -22,7 +22,7 @@
 - [부하테스트 설계](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EB%B6%80%ED%95%98-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%8B%9C%EB%82%98%EB%A6%AC%EC%98%A4-%EB%B0%8F-%EC%84%A4%EA%B3%84)
 - [장애 알림 시스템 설계](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EC%9E%A5%EC%95%A0-%EC%95%8C%EB%A6%BC-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%84%A4%EA%B3%84)
 - [모니터링 시스템 설계](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%84%A4%EA%B3%84)
-- [침해 방지 설계]()
+- [침해 방지 설계](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EC%B9%A8%ED%95%B4-%EB%B0%A9%EC%A7%80-%EC%84%A4%EA%B3%84)
 - [침해 대응 시나리오]()
 
 
