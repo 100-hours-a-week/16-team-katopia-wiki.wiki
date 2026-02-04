@@ -38,5 +38,5 @@
 - [AWS EC2 인스턴스 터미널 및 MySQL 서버 접근 가이드](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EC%84%9C%EB%B2%84-EC2-%EC%A0%91%EC%86%8D-%EB%B0%8F-MySQL-%EC%84%9C%EB%B2%84-%EC%A0%91%EC%86%8D-%EA%B0%80%EC%9D%B4%EB%93%9C)
 
 # 개발
-[Dockerfile 및 docker-compose.yaml 구성](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Dockerfile-%EB%B0%8F-docker%E2%80%90compose.yaml-%EC%A0%95%EC%B1%85)
+- [Dockerfile 및 docker-compose.yaml 구성](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Dockerfile-%EB%B0%8F-docker%E2%80%90compose.yaml-%EC%A0%95%EC%B1%85)
 
