@@ -30,6 +30,8 @@ export const KAKAO_OAUTH_URL = `${API_BASE_URL}/oauth2/authorization/kakao`;
           NEXT_PUBLIC_IMAGE_BASE_URL: https://dygyjag00bi04.cloudfront.net
 ```
 
+위와 같이 주입하게 되면 Shell 환경 변수로 주입하게 되며, process.env 객체에서 해당 값을 꺼내 쓸 수 있는 환경이 만들어집니다.
+
 현재 환경은 총 세 개가 존재합니다.
 
 - 개발 환경(로컬)
