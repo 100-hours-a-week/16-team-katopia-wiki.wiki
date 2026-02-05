@@ -87,6 +87,10 @@ StartLimitBurst=5
     
     운영자가 원인을 파악할 수 있는 상태로 시스템을 유지한다.
     
+### 실시간 로그 보기 명령어
+```bash
+sudo journalctl -u spring-app -f
+```
 
 ---
 
