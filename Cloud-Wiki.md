@@ -34,7 +34,7 @@
 - [S3 이미지 관리 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/S3-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EA%B4%80%EB%A6%AC-%EC%A0%95%EC%B1%85)
 - [BE 및 MySQL 모니터링 정책](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81-%EC%A0%95%EC%B1%85)
 
-# 가이드
+# 개발 가이드
 - [AWS EC2 인스턴스 터미널 및 MySQL 서버 접근 가이드](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EC%84%9C%EB%B2%84-EC2-%EC%A0%91%EC%86%8D-%EB%B0%8F-MySQL-%EC%84%9C%EB%B2%84-%EC%A0%91%EC%86%8D-%EA%B0%80%EC%9D%B4%EB%93%9C)
 - [Next.js 환경 변수 가이드](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Next.js-%ED%99%98%EA%B2%BD-%EB%B3%80%EC%88%98-%EA%B0%80%EC%9D%B4%EB%93%9C)
 - [Dockerfile 및 docker-compose.yaml 구성](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Dockerfile-%EB%B0%8F-docker%E2%80%90compose.yaml-%EC%A0%95%EC%B1%85)
