@@ -36,7 +36,7 @@
 
 # 가이드
 - [AWS EC2 인스턴스 터미널 및 MySQL 서버 접근 가이드](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EC%84%9C%EB%B2%84-EC2-%EC%A0%91%EC%86%8D-%EB%B0%8F-MySQL-%EC%84%9C%EB%B2%84-%EC%A0%91%EC%86%8D-%EA%B0%80%EC%9D%B4%EB%93%9C)
-- [Next.js 배포 환경 분리 가이드](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Next.js-%EB%B0%B0%ED%8F%AC-%ED%99%98%EA%B2%BD-%EB%B6%84%EB%A6%AC-%EA%B0%80%EC%9D%B4%EB%93%9C)
+- [Next.js 환경 변수 가이드](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Next.js-%ED%99%98%EA%B2%BD-%EB%B3%80%EC%88%98-%EA%B0%80%EC%9D%B4%EB%93%9C)
 
 # 개발
 - [Dockerfile 및 docker-compose.yaml 구성](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/Dockerfile-%EB%B0%8F-docker%E2%80%90compose.yaml-%EC%A0%95%EC%B1%85)
