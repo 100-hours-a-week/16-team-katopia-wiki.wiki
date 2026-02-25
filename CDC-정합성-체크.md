@@ -1,6 +1,6 @@
 ## 실시간 cdc 데이터 정합성 검사
 
-1. votes 테이블 count확인 
+1. votes 테이블 count확인 (compare_count.sh)
     
     ```bash
     #!/usr/bin/env bash
@@ -137,29 +137,28 @@
 
 ## Cutover시 각 lag 및 CDC 데이터 확인
 
-1. ec2 트래픽 0으로 전환 (write freeze)
+1. ec2 트래픽 0으로 전환 ([set-dev-zero.sh](http://set-dev-zero.sh/)) -write freeze
     
     ```bash
-    [root@ip-11-0-1-18 cutover]# cat set-ec2-zero.sh 
     #!/bin/bash
     set -euo pipefail
     
     HZ_ID="Z02705861FXKZEPGCP7CX"
     
-    cat > /tmp/route53-bigbang-weight-0.json <<'EOF'
+    cat > /tmp/route53-dev-ec2-weight-0.json <<'EOF'
     {
-      "Comment": "Set katopia-bigbang weight to 0",
+      "Comment": "Set dev.fitcheck.kr EC2 weighted record to 0",
       "Changes": [
         {
           "Action": "UPSERT",
           "ResourceRecordSet": {
-            "Name": "fitcheck.kr.",
+            "Name": "dev.fitcheck.kr.",
             "Type": "A",
-            "SetIdentifier": "katopia-bigbang",
+            "SetIdentifier": "dev-bigbang",
             "Weight": 0,
-            "TTL": 300,
+            "TTL": 60,
             "ResourceRecords": [
-              { "Value": "43.200.1.238" }
+              { "Value": "13.209.83.32" }
             ]
           }
         }
@@ -167,10 +166,11 @@
     }
     EOF
     
+    echo "[INFO] Applying change: dev.fitcheck.kr EC2(dev-bigbang) -> weight 0"
     CHANGE_ID=$(
       aws route53 change-resource-record-sets \
         --hosted-zone-id "$HZ_ID" \
-        --change-batch file:///tmp/route53-bigbang-weight-0.json \
+        --change-batch file:///tmp/route53-dev-ec2-weight-0.json \
         --query 'ChangeInfo.Id' \
         --output text
     )
@@ -181,56 +181,21 @@
       --output table
     ```
     
-2. debezium 실시간 lag 확인 (선택)
-    
-    ```bash
-    kafka-console-consumer.sh \
-      --bootstrap-server <11.0.21.52:9092> \
-      --topic <dbserver.database.table> \
-    | jq -r '
-      (.payload // .) as $e
-      | select($e.source and $e.ts_ms and $e.source.ts_ms)
-      | "dbz_lag_ms=\($e.ts_ms - $e.source.ts_ms) op=\($e.op // "-") table=\($e.source.table // "-")"
-    '
-    ```
-    
-3. jdbc sink 실시간 lag 확인 (선택)
-    
-    그룹 보기 
-    
-    ```bash
-    kafka-consumer-groups.sh \
-      --bootstrap-server <11.0.21.52:9092> \
-      --list | grep connect-
-    ```
-    
-    실시간 lag 보기
-    
-    ```bash
-    kafka-consumer-groups.sh \
-      --bootstrap-server <11.0.21.52:9092> \
-      --group connect-<jdbc-sink-connector-name> \
-      --describe
-    ```
-    
-4. ec2 에서 특정 테이블 체크섬 확인
-    - 필요 변수
-        
-        ```bash
-        diff -u src_orders_bucket.txt rds_orders_bucket.txt
-        ```
-        
-        - `SRC_HOST`, `SRC_PORT`, `USER`, `PASSWORD`
-        - `DB_NAME`, `TABLE_NAME`
-        - `PK_EXPR` (버킷 분할 기준, 예: `id`)
-        - `BUCKET_COUNT` (예: `128`)
-        - `CHECKSUM_COLUMNS` (비교할 컬럼들)
-            - 예: `id, status, amount, updated_at`
-        - `UPDATED_AT_COL` (있으면 포맷 고정에 사용)
-        - 출력 파일명: `src_orders_bucket.txt`
+2. ec2 에서 특정 테이블 체크섬 확인 
     
     ```bash
     #!/usr/bin/env bash
+    
+    # =========================
+    # Whole-script timeout wrapper
+    # =========================
+    SCRIPT_TIMEOUT_SEC="${SCRIPT_TIMEOUT_SEC:-120}"   # 전체 스크립트 제한시간 (기본 120초)
+    if [[ "${CHECKSUM_TIMEOUT_WRAPPED:-0}" != "1" ]]; then
+      exec timeout --foreground --kill-after=5s "${SCRIPT_TIMEOUT_SEC}s" \
+        env CHECKSUM_TIMEOUT_WRAPPED=1 SCRIPT_TIMEOUT_SEC="${SCRIPT_TIMEOUT_SEC}" \
+        bash "$0" "$@"
+    fi
+    
     set -euo pipefail
     
     # =========================
@@ -241,8 +206,11 @@
     PK_EXPR="id"
     BUCKET_COUNT=128
     
-    # SRC
-    SRC_HOST="dev.fitcheck.kr"
+    # mysql_docker 호출 타임아웃 (각 쿼리 단위)
+    MYSQL_CMD_TIMEOUT_SEC="${MYSQL_CMD_TIMEOUT_SEC:-20}"
+    
+    # SRC (✅ 도메인 대신 EC2 직접 IP 사용)
+    SRC_HOST="13.209.83.32"
     SRC_PORT="3306"
     SRC_USER="katopia"
     SRC_PASS='isth44%lla#@FIT'
@@ -265,19 +233,31 @@
     
     rm -f "$SRC_OUT" "$RDS_OUT" "$SRC_SCHEMA_FP" "$RDS_SCHEMA_FP" "$SRC_EXPR_FILE" "$RDS_EXPR_FILE"
     
+    # timeout 종료 시 안내 로그
+    trap '
+    rc=$?
+    if [[ $rc -eq 124 ]]; then
+      echo "❌ 전체 스크립트 타임아웃(${SCRIPT_TIMEOUT_SEC}s)으로 종료되었습니다." >&2
+    fi
+    exit $rc
+    ' EXIT
+    
     # -------------------------
     # Helper: run mysql in docker
     # -------------------------
     mysql_docker() {
       local host="$1" port="$2" user="$3" pass="$4" sql="$5"
-      docker run --rm \
-        -e MYSQL_PWD="$pass" \
-        mysql:8.4 \
-        mysql \
-          -h "$host" -P "$port" -u "$user" \
-          --protocol=TCP \
-          -N -s \
-          -e "$sql"
+    
+      timeout --foreground --kill-after=3s "${MYSQL_CMD_TIMEOUT_SEC}s" \
+        docker run --rm \
+          -e MYSQL_PWD="$pass" \
+          mysql:8.4 \
+          mysql \
+            -h "$host" -P "$port" -u "$user" \
+            --protocol=TCP \
+            --connect-timeout=3 \
+            -N -s \
+            -e "$sql"
     }
     
     # -------------------------
@@ -412,25 +392,39 @@
     echo "- $RDS_OUT"
     echo "- $SRC_SCHEMA_FP / $RDS_SCHEMA_FP"
     echo "- $SRC_EXPR_FILE / $RDS_EXPR_FILE"
+    
+    # -------------------------
+    # Final exit code for orchestrator
+    # 0 = checksum match (success)
+    # 1 = checksum mismatch (retryable)
+    # 2 = diff/runtime abnormal error
+    # 124 = whole-script timeout (from timeout wrapper)
+    # -------------------------
+    if [[ $DIFF_EXIT -eq 0 ]]; then
+      exit 0
+    elif [[ $DIFF_EXIT -eq 1 ]]; then
+      exit 1
+    else
+      exit 2
+    fi
     ```
     
-5. cutoveer
+3. cutover ([set-alb-dev-100.sh](http://set-alb-dev-100.sh/))
     
     ```bash
-    
     #!/bin/bash
     set -euo pipefail
     
     HZ_ID="Z02705861FXKZEPGCP7CX"
     
-    cat > /tmp/route53-docker-weight-100.json <<'EOF'
+    cat > /tmp/route53-dev-alb-weight-100.json <<'EOF'
     {
-      "Comment": "Set katopia-docker weight to 100",
+      "Comment": "Set dev.fitcheck.kr ALB weighted record to 100",
       "Changes": [
         {
           "Action": "UPSERT",
           "ResourceRecordSet": {
-            "Name": "fitcheck.kr.",
+            "Name": "dev.fitcheck.kr.",
             "Type": "A",
             "SetIdentifier": "katopia-docker",
             "Weight": 100,
@@ -445,10 +439,11 @@
     }
     EOF
     
+    echo "[INFO] Applying change: dev.fitcheck.kr ALB(katopia-docker) -> weight 100"
     CHANGE_ID=$(
       aws route53 change-resource-record-sets \
         --hosted-zone-id "$HZ_ID" \
-        --change-batch file:///tmp/route53-docker-weight-100.json \
+        --change-batch file:///tmp/route53-dev-alb-weight-100.json \
         --query 'ChangeInfo.Id' \
         --output text
     )
@@ -463,14 +458,12 @@
 # 결론
 
 1. write freeze 적용
-2. debezium lag 확인 스크립트 (선택)
-3. jdbc lag 확인 스크립트 (선택)
-4. 테이블 체크섬 확인 스크립트
-5. cutover
+2. 테이블 체크섬 확인 스크립트
+3. cutover
 
 # 시나리오
 
-1~4번 순차적으로 성공시 5번 되게끔 변경. 
+1,2번 순차적으로 성공시 3번 실행
 
 중간에 실패시 롤백 스크립트 자동 적용.
 
