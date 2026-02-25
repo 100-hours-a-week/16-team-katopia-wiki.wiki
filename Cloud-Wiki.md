@@ -45,4 +45,3 @@
 # CDC
 - [MySQL dump 정합성 체크](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/MySQL-Dump-%EC%A0%95%ED%95%A9%EC%84%B1-%EA%B2%80%EC%82%AC)
 - [CDC 정합성 체크](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/CDC-%EC%A0%95%ED%95%A9%EC%84%B1-%EC%B2%B4%ED%81%AC)
-- [롤백 시나리오]()
