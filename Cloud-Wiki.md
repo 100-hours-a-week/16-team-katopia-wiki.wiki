@@ -41,3 +41,8 @@
 
 # 정리
 - [부하테스트 결과](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EB%B6%80%ED%95%98-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EA%B2%B0%EA%B3%BC)
+
+# CDC
+- [MySQL dump 정합성 체크]()
+- [CDC 정합성 체크]()
+- [롤백 시나리오]()
