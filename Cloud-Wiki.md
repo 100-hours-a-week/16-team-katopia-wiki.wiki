@@ -43,5 +43,6 @@
 - [부하테스트 결과](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/%EB%B6%80%ED%95%98-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EA%B2%B0%EA%B3%BC)
 
 # DB Migration(Bulk load + CDC)
+- [DB 마이그레이션](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/DB-%EB%A7%88%EC%9D%B4%EA%B7%B8%EB%A0%88%EC%9D%B4%EC%85%98-%EC%84%A4%EA%B3%84) 
 - [MySQL dump 정합성 체크](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/MySQL-Dump-%EC%A0%95%ED%95%A9%EC%84%B1-%EA%B2%80%EC%82%AC)
 - [CDC 정합성 체크](https://github.com/100-hours-a-week/16-team-katopia-wiki/wiki/CDC-%EC%A0%95%ED%95%A9%EC%84%B1-%EC%B2%B4%ED%81%AC)
