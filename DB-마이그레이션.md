@@ -82,6 +82,8 @@ write freeze는 제로 데이터 손실을 위해 추가했습니다. write free
 두 종류의 정합성 검사 후 검사 결과를 통과하면 컷오버를 진행합니다.
 Route53에서 dev.fitcheck.kr을 ALB로 100% 보내서 컷오버를 진행합니다.
 
+> 문제 발생 시 웹서버 레벨에서 컷오버
+
 <details>
 <summary>마이그레이션 스크립트</summary>
 
