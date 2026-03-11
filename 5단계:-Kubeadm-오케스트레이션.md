@@ -85,11 +85,11 @@ Control Plane Endpoint를 Private Endpoint로 구성합니다.
 클러스터 제어의 진입점을 퍼블릭으로 노출했을 때 공격 가능성이 높아지는 것을 방지하기 위해 내부 load blancer로만 접근 가능하도록 설계합니다.
 
 ### CI/CD
-CD는 Deployment 리소스의 이미지 정보를 변경합니다. 변경 사항은 API Server를 통해 etcd에 저장되고, Deployment controller가 desired state 변경을 감지하여 새로운 replicaSet을 생성하고 pod를 업데이트합니다.  
-그렇기 때문에 CD과정에서 API server에 접근할 수 있어야 합니다. API server를 private에 두었기 때문에 CD를 위한 bastion을 통하거나, 클러스터 내부에 CD runner를 두는 구조가 필요합니다.  
-
 CI는 기존의 github actions를, CD는 Argo CD를 사용합니다.  
-짧은 시간 안에 쿠버네티스 설계를 끝내야 하고, 배포 결과와 상태에 대한 UI가 내장된 기술을 사용하는 것이 k8s 경험이 처음인 팀의 상황에 적합하다고 판단했습니다.
+
+CD는 Deployment 리소스의 이미지 정보를 변경합니다. 변경 사항은 API Server를 통해 etcd에 저장되고, Deployment controller가 desired state 변경을 감지하여 새로운 replicaSet을 생성하고 pod를 업데이트합니다.
+우리 서비스에 kubeadm을 도입한 이유는 수많은 서버를 선언형으로 쉽게 관리하기 위함이었습니다. 그렇기 때문에 CD도 클러스터가 직접 선언한 상태로 맞추는 gitops를 사용하는 것이 맞다고 생각합니다.  
+CI가 상태를 변경하기 위해서는 API server에 접근해야 합니다. API server를 private에 두었기 때문에 bastion/SSM으로 접근하거나 클러스터 내부에서 배포를 해야합니다. CI가 API server에 접근하도록 여는 방식은 API server를 private에 두는 이유와 적합하지 않아집니다. 또한 짧은 시간 안에 쿠버네티스 설계를 끝내야 하고, 배포 결과와 상태에 대한 UI가 내장된 기술을 사용하는 것이 k8s 경험이 처음인 팀의 상황에 적합하다고 판단했습니다.
 
 ## Service 네트워크
 ### kube-proxy
