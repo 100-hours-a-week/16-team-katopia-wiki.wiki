@@ -106,6 +106,7 @@ iptables는 Kubernetes에서 기본적으로 사용되는 proxy mode로, 패킷 
 속도를 중시하는 서비스이므로 L3 routing 기반 네트워크를 제공하고, NetworkPolicy 기능이 있는 Calico를 사용합니다.  
 
 파드 간 네트워크를 위해 CNI가 필요합니다.  
-Flannel은 설정이 단순한 overlay 기반 CNI이지만 VXLAN encapsulation을 사용하기 때문에 패킷 처리 과정에서 encapsulation/decapsulation 오버헤드가 발생할 수 있습니다. 또한 기존 다중 인스턴스 설계에서 각 서버 인스턴스마다 보안그룹을 설정해 NetworkPolicy를 제어했습니다. k8s 설계에서는 노드에 여러 파드가 생기므로 보안그룹으로 통신을 제어할 수 없어 서비스 파드마다 접근 가능한 네트워크를 제어하는 NetworkPolicy 기능이 필요합니다.
+Flannel은 VXLAN을 사용하기 때문에 패킷 처리 과정에서 encapsulation/decapsulation 오버헤드가 발생할 수 있습니다.  
+기존 다중 인스턴스 설계에서 각 서버 인스턴스마다 보안그룹을 설정해 NetworkPolicy를 제어했습니다. k8s 설계에서는 노드에 여러 파드가 생기므로 보안그룹으로 통신을 제어할 수 없어 서비스 파드마다 접근 가능한 네트워크를 제어하는 NetworkPolicy 기능이 필요합니다.
 
 # 명세서
