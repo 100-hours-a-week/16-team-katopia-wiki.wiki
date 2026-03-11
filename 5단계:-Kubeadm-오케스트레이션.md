@@ -63,5 +63,46 @@ RDS는 자동 백업, 스냅샷, 장애 조치, 패치 같은 운영에 꼭 필�
 | affinity | 완전 분산 | 완전 분산 | 별도의 node에 구성 |
 | priority | 낮음 | 중간 | 높음 |
 
+## Control plane node 수
+control plane node는 3개로 구성합니다.  
+
+이전 설계와 마찬가지로 우리 서비스 인프라에서 가장 중요한 요소는 속도와 가용성입니다.  
+단일 control plane 구성은 장애 발생 시 클러스터 제어 기능에 문제가 발생하기 때문에 HA 구성을 위해 3대로 구성했습니다. Kubernetes의 상태 저장소인 etcd는 quorum 기반 합의 알고리즘을 사용하기 때문에 홀수 개 노드 구성이 권장됩니다. 3개의 control plane node를 구성할 경우 1개 노드 장애까지 허용하면서 클러스터 제어 기능을 유지할 수 있습니다.  
+이번 설계에서 관리 대상 노드의 수가 적기 때문에 가용성과 비용 효율성을 위해 control plane node를 3대로 구성했습니다.
+
+## Worker node 구성
+### Container runtime
+컨테이너 런타임은 컨테이너 이미지를 pull하고, lifecycle을 관리해 컨테이너 실행을 관리합니다.  
+CRI-O는 디스크 I/O에서 containerd보다 빠르다는 장점이 있지만 현재 설계에서 쿠버네티스로 관리할 워크로드에는 백엔드·채팅·프론트엔드 서버만 포함되어 CRI-O의 장점이 성능에 큰 영향을 주지 않을 것입니다.  
+
+현재 워크로드에서는 런타임 간 성능 차이가 핵심 요구사항을 좌우하지 않으므로 운영 안정성과 설정 단순성을 우선해 containerd를 Container runtime으로 채택했습니다.
+
+## Control plane 네트워크
+### control plane endpoint 설계
+Control Plane Endpoint는 Kubernetes API Server에 접근하기 위한 단일 진입점입니다. control plane 내부 구성 요소들이 모두 API Server와 통신하여 클러스터 상태를 조회하거나 변경할 수 있습니다. HA를 위해 control plane을 3대로 구성해 사용하기 때문에 control plane endpoint를 통해 트래픽을 전달해야 합니다.  
+Control Plane Endpoint를 Private Endpoint로 구성합니다.  
+
+클러스터 제어의 진입점을 퍼블릭으로 노출했을 때 공격 가능성이 높아지는 것을 방지하기 위해 내부 load blancer로만 접근 가능하도록 설계합니다.
+
+### CI/CD
+CD는 Deployment 리소스의 이미지 정보를 변경합니다. 변경 사항은 API Server를 통해 etcd에 저장되고, Deployment controller가 desired state 변경을 감지하여 새로운 replicaSet을 생성하고 pod를 업데이트합니다.  
+그렇기 때문에 CD과정에서 API server에 접근할 수 있어야 합니다. API server를 private에 두었기 때문에 CD를 위한 bastion을 통하거나, 클러스터 내부에 CD runner를 두는 구조가 필요합니다.  
+
+CI는 기존의 github actions를, CD는 Argo CD를 사용합니다.  
+짧은 시간 안에 쿠버네티스 설계를 끝내야 하고, 배포 결과와 상태에 대한 UI가 내장된 기술을 사용하는 것이 k8s 경험이 처음인 팀의 상황에 적합하다고 판단했습니다.
+
+## Service 네트워크
+### kube-proxy
+kube-proxy로는 iptables mode를 사용합니다.  
+
+kube-proxy는 Kubernetes Service의 가상 IP(ClusterIP)로 들어오는 트래픽을 실제 Pod endpoint로 전달하여 서비스 로드밸런싱을 합니다. Linux OS를 사용하기 때문에 사용할 수 있는 모드에는 iptables / nftables / ipvs가 있습니다.  
+iptables는 Kubernetes에서 기본적으로 사용되는 proxy mode로, 패킷 필터링 rule을 기반으로 Service 트래픽을 Pod로 전달한다. iptables 방식에서는 트래픽이 규칙을 순차적으로 탐색하여 전달되기 때문에 Service와 endpoint 수가 매우 많은 클러스터에서는 rule 수 증가로 인해 성능 저하가 발생할 수 있습니다.  
+현재의 설계에서 쿠버네티스로 관리할 서버가 spring, chat, nextjs로 작은 규모의 클러스터고, 패킷 필터링 rule이 많지 않을 것입니다.  
+현재 서비스의 환경에서는 iptables를 사용했을 때 탐색에 의한 성능저하가 없일 것이므로 기본 모드인 iptables를 사용합니다.
+
+> 클러스터에 stateful을 추가하게 되어 Service 수가 증가하면 rule 탐색 복잡도가 낮은 nftables를 사용할 수 있습니다.
+
+## CNI
+
 
 # 명세서
